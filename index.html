@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,1441 +5,350 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#137b52">
 <title>ShopScan POS</title>
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root {
-  --green:#137b52;
-  --dark:#104b35;
-  --light:#eaf5ef;
-  --bg:#f4f7f5;
-  --white:#fff;
-  --text:#20352b;
-  --muted:#78877e;
-  --border:#e2eae5;
-  --red:#d94343;
-  --gold:#e6b94f;
+:root{
+ --green:#137b52;--dark:#104b35;--light:#eaf5ef;--bg:#f4f7f5;--white:#fff;
+ --text:#20352b;--muted:#78877e;--border:#e2eae5;--red:#d94343;--gold:#e6b94f;
+ --shadow:0 8px 26px rgba(16,75,53,.07);--radius:18px;
 }
 *{box-sizing:border-box}
-body{
-  margin:0;
-  font-family:Arial, sans-serif;
-  background:var(--bg);
-  color:var(--text);
-}
+body{margin:0;font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--text);transition:background .2s,color .2s}
+body.dark{--bg:#101815;--white:#19231e;--text:#e8f1eb;--muted:#a1b1a7;--border:#2b3b32;--light:#20372b;--shadow:0 8px 26px rgba(0,0,0,.2)}
 button,input,select{font:inherit}
-button{
-  cursor:pointer;
-  border:0;
-  border-radius:9px;
-  padding:11px 15px;
-  font-weight:600;
-  background:#e9f0ec;
-  color:var(--dark);
-}
-button:disabled{opacity:.5;cursor:not-allowed}
-.primary{background:var(--green);color:white}
-.danger{background:#ffeded;color:var(--red)}
-.gold{background:var(--gold);color:#26351e}
-input,select{
-  width:100%;
-  padding:12px;
-  margin:7px 0 13px;
-  border:1px solid var(--border);
-  border-radius:9px;
-  outline-color:var(--green);
-  background:white;
-}
-label{
-  display:block;
-  font-size:13px;
-  font-weight:bold;
-}
-header{
-  background:var(--dark);
-  color:white;
-  padding:16px 20px;
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:10px;
-}
-header h2{margin:0;font-size:21px}
-header small{color:#c9e6d6}
-.status{
-  font-size:12px;
-  font-weight:bold;
-  color:#a9ffcb;
-}
-.status.offline{color:#ffdc8b}
-nav{
-  display:flex;
-  gap:7px;
-  padding:10px;
-  background:white;
-  overflow-x:auto;
-  border-bottom:1px solid var(--border);
-  position:sticky;
-  top:0;
-  z-index:5;
-}
-nav button{white-space:nowrap}
-nav button.active{background:var(--green);color:white}
-main{
-  max-width:1100px;
-  margin:auto;
-  padding:20px 14px 90px;
-}
-h1{font-size:24px}
-h2{font-size:20px}
-.card{
-  background:white;
-  border:1px solid var(--border);
-  border-radius:13px;
-  padding:17px;
-  margin-bottom:14px;
-}
-.grid{
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(145px,1fr));
-  gap:12px;
-  margin:17px 0;
-}
-.stat strong{
-  font-size:23px;
-  display:block;
-  margin-top:10px;
-  overflow-wrap:anywhere;
-}
-.stat span{color:var(--muted);font-size:13px}
-.row{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-}
-.product{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:10px;
-  flex-wrap:wrap;
-  border-bottom:1px solid var(--border);
-  padding:14px 0;
-}
-.product:last-child{border-bottom:0}
-.product small{
-  display:block;
-  color:var(--muted);
-  margin-top:5px;
-}
-.product strong{overflow-wrap:anywhere}
-.actions{
-  display:flex;
-  gap:6px;
-  flex-wrap:wrap;
-}
-.form-grid{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:10px;
-}
-.form-grid .full{grid-column:1/-1}
-.cart-row{
-  display:grid;
-  grid-template-columns:1fr auto auto auto;
-  gap:10px;
-  align-items:center;
-  padding:13px 0;
-  border-bottom:1px solid var(--border);
-}
-.cart-row small{display:block;color:var(--muted)}
-.total{
-  font-size:25px;
-  font-weight:bold;
-  color:var(--green);
-}
-.message{
-  padding:12px;
-  border-radius:9px;
-  background:var(--light);
-  color:var(--dark);
-  margin:12px 0;
-  overflow-wrap:anywhere;
-}
-.empty{
-  text-align:center;
-  padding:30px;
-  color:var(--muted);
-}
-.hidden{display:none!important}
-footer{
-  position:fixed;
-  bottom:0;
-  width:100%;
-  background:white;
-  border-top:1px solid var(--border);
-  padding:10px 15px;
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  z-index:6;
-  font-size:12px;
-}
-#scanner{
-  width:100%;
-  max-height:300px;
-  background:#111;
-  border-radius:10px;
-  margin:10px 0;
-}
-.receipt{
-  max-width:380px;
-  margin:auto;
-  background:white;
-  padding:20px;
-  font-family:monospace;
-}
-.receipt h2{text-align:center}
-.receipt-line{
-  display:flex;
-  justify-content:space-between;
-  gap:10px;
-  padding:6px 0;
-}
-@media(max-width:500px){
-  .form-grid{grid-template-columns:1fr}
-  .form-grid .full{grid-column:auto}
-  header h2{font-size:17px}
-  .cart-row{grid-template-columns:1fr auto auto}
-}
-@media print{
-  body *{visibility:hidden}
-  #receipt,#receipt *{visibility:visible}
-  #receipt{
-    position:absolute;
-    top:0;
-    left:0;
-    width:100%;
-  }
-}
+button{cursor:pointer;border:0;border-radius:11px;padding:11px 15px;font-weight:700;background:var(--light);color:var(--dark);transition:transform .15s,filter .15s}
+body.dark button{color:#d9f2e3}
+button:hover{filter:brightness(.97);transform:translateY(-1px)}
+button:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.primary{background:var(--green);color:white!important}.danger{background:#ffeded;color:var(--red)!important}.gold{background:var(--gold);color:#26351e!important}
+input,select{width:100%;padding:13px;margin:7px 0 13px;border:1px solid var(--border);border-radius:11px;outline-color:var(--green);background:var(--white);color:var(--text)}
+label{display:block;font-size:13px;font-weight:750}
+header{background:linear-gradient(115deg,var(--dark),#176b49);color:white;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:var(--shadow)}
+header h2{margin:0;font-size:21px;letter-spacing:.2px}header small{color:#c9e6d6}
+.header-shop{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.shop-edit{padding:6px 10px;background:#ffffff20;color:white;border:1px solid #ffffff35;font-size:12px}
+.status{font-size:12px;font-weight:bold;color:#a9ffcb}.status.offline{color:#ffdc8b}
+nav{display:flex;gap:7px;padding:10px;background:var(--white);overflow-x:auto;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5}
+nav button{white-space:nowrap;background:transparent;color:var(--muted)}nav button.active{background:var(--green);color:white}
+main{max-width:1100px;margin:auto;padding:20px 14px 100px}h1{font-size:25px;margin:8px 0 18px}h2{font-size:19px;margin:0 0 14px}
+.card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:14px;box-shadow:var(--shadow)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:17px 0}
+.stat strong{font-size:23px;display:block;margin-top:10px;overflow-wrap:anywhere}.stat span{color:var(--muted);font-size:13px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.product{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding:14px 0}.product:last-child{border-bottom:0}
+.product small{display:block;color:var(--muted);margin-top:5px}.product strong{overflow-wrap:anywhere}.actions{display:flex;gap:7px;flex-wrap:wrap}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.form-grid .full{grid-column:1/-1}
+.cart-row{display:grid;grid-template-columns:1fr auto auto auto auto;gap:9px;align-items:center;padding:13px 0;border-bottom:1px solid var(--border)}
+.cart-row small{display:block;color:var(--muted)}.total{font-size:25px;font-weight:bold;color:var(--green)}
+.message{padding:12px;border-radius:11px;background:var(--light);color:var(--dark);margin:12px 0;overflow-wrap:anywhere}
+.empty{text-align:center;padding:30px;color:var(--muted)}.hidden{display:none!important}
+footer{position:fixed;bottom:0;width:100%;background:var(--white);border-top:1px solid var(--border);padding:10px 15px;display:flex;justify-content:space-between;align-items:center;z-index:6;font-size:12px;color:var(--muted)}
+#scanner{width:100%;max-height:300px;background:#111;border-radius:12px;margin:10px 0}.receipt{max-width:380px;margin:auto;background:white;color:#20352b;padding:20px;font-family:monospace}.receipt h2{text-align:center}.receipt-line{display:flex;justify-content:space-between;gap:10px;padding:6px 0}
+.income-card{background:linear-gradient(135deg,var(--white),var(--light));border:1px solid var(--border);position:relative;overflow:hidden}
+.income-title{font-weight:800;font-size:15px}.income-amount{font-size:clamp(28px,6vw,38px);font-weight:900;letter-spacing:-1px;margin:13px 0;color:var(--green);overflow-wrap:anywhere}
+.progress-track{height:15px;background:rgba(120,135,126,.2);border-radius:99px;overflow:hidden;margin:12px 0 9px}
+.progress-fill{height:100%;width:0;background:linear-gradient(90deg,#15965b,#35bd7b);border-radius:99px;transition:width .75s cubic-bezier(.2,.8,.2,1),background .3s}
+.progress-fill.reached{background:linear-gradient(90deg,#d5a52f,#f0ce69)}
+.income-meta{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px;flex-wrap:wrap}.target-reached{font-weight:850;color:#a77a13;margin-top:8px}
+.settings-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.settings-row>div{flex:1;min-width:180px}
+.auth-screen{position:fixed;inset:0;z-index:30;background:linear-gradient(135deg,#0d3928,#137b52);display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
+.auth-panel{background:white;color:#20352b;width:min(440px,100%);padding:25px;border-radius:22px;box-shadow:0 20px 70px #0004}
+.auth-panel h1{margin:0 0 8px}.auth-panel p{color:#718078;line-height:1.5}.auth-panel input{color:#20352b;background:white}
+.auth-divider{display:flex;align-items:center;gap:10px;color:#8a978f;font-size:12px;margin:12px 0}.auth-divider:before,.auth-divider:after{content:"";height:1px;background:#e3eae5;flex:1}
+.auth-note{font-size:12px;color:#78877e}.auth-actions{display:grid;gap:9px}.google-btn{background:#fff;border:1px solid #dfe6e1;color:#29372f!important}
+@media(max-width:540px){.form-grid{grid-template-columns:1fr}.form-grid .full{grid-column:auto}header h2{font-size:17px}.cart-row{grid-template-columns:1fr auto auto auto}.cart-row .remove-cart{grid-column:4}.income-card{padding:17px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{body *{visibility:hidden}#receipt,#receipt *{visibility:visible}#receipt{position:absolute;top:0;left:0;width:100%}}
+[dir="rtl"]{direction:rtl}[dir="rtl"] .row,[dir="rtl"] .product,[dir="rtl"] header,[dir="rtl"] footer{direction:rtl}
 </style>
 </head>
-
 <body>
 
+<div id="authScreen" class="auth-screen hidden">
+ <div class="auth-panel">
+  <div style="font-size:34px">🟢</div>
+  <h1>ShopScan POS</h1>
+  <p id="authIntro">Sign in to your shop account. You can also continue offline on this device.</p>
+  <div class="auth-actions">
+   <button class="google-btn" onclick="signInGoogle()">🌐 Continue with Google</button>
+   <div class="auth-divider">OR USE EMAIL</div>
+   <label for="authEmail">Email address</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com">
+   <div id="passwordWrap" class="hidden"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Your password"></div>
+   <div id="otpWrap" class="hidden"><label for="authOtp">6-digit verification code</label><input id="authOtp" inputmode="numeric" maxlength="6" placeholder="123456"></div>
+   <div id="newPasswordWrap" class="hidden"><label for="newPassword">New password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="6" placeholder="At least 6 characters"></div>
+   <button class="primary" id="authMainButton" onclick="sendEmailCode()">Send 6-digit code</button>
+   <button onclick="showPasswordLogin()" id="passwordLoginButton">Use password instead</button>
+   <button onclick="startForgotPassword()" id="forgotButton">Forgot password?</button>
+   <button onclick="continueOffline()">Continue offline</button>
+  </div>
+  <p class="auth-note" id="authStatus">Email codes and Google sign-in require the Supabase settings configured by the owner.</p>
+ </div>
+</div>
+
 <header>
-  <div>
-    <h2>🟢 ShopScan POS</h2>
-    <small id="shopName">Shop Management System</small>
-  </div>
-  <div style="text-align:right">
-    <div class="status" id="networkStatus">● ONLINE</div>
-    <small id="roleLabel">ADMIN</small>
-  </div>
+ <div>
+  <h2>🟢 ShopScan POS</h2>
+  <div class="header-shop"><small id="shopName" class="hidden"></small><button id="shopEditButton" class="shop-edit" onclick="editShopName()">✎ Edit shop name</button></div>
+ </div>
+ <div style="text-align:right"><div class="status" id="networkStatus">● ONLINE</div><small id="roleLabel">ADMIN</small><div><button class="shop-edit" onclick="logoutUser()" style="margin-top:5px">Log out</button></div></div>
 </header>
-
 <nav>
-  <button class="active" data-page="dashboard">Dashboard</button>
-  <button data-page="products">Products</button>
-  <button data-page="sell">New Sale</button>
-  <button data-page="history">Sales</button>
-  <button data-page="reports">Reports</button>
-  <button data-page="settings">Settings</button>
+ <button class="active" data-page="dashboard" data-i18n="dashboard">Dashboard</button>
+ <button data-page="products" data-i18n="products">Products</button>
+ <button data-page="sell" data-i18n="newSale">New Sale</button>
+ <button data-page="history" data-i18n="sales">Sales</button>
+ <button data-page="reports" data-i18n="reports">Reports</button>
+ <button data-page="settings" data-i18n="settings">Settings</button>
 </nav>
-
 <main>
-
-<!-- DASHBOARD -->
 <section id="dashboard" class="page">
-  <h1>Dashboard</h1>
-
-  <div class="grid">
-    <div class="card stat">
-      <span>Total Products</span>
-      <strong id="productCount">0</strong>
-    </div>
-    <div class="card stat">
-      <span>Total Transactions</span>
-      <strong id="saleCount">0</strong>
-    </div>
-    <div class="card stat">
-      <span>Today's Revenue</span>
-      <strong id="todayRevenue">0 SSP</strong>
-    </div>
-    <div class="card stat">
-      <span>Low Stock</span>
-      <strong id="lowStock">0</strong>
-    </div>
-  </div>
-
-  <div class="card">
-    <h2>Quick Actions</h2>
-    <div class="actions">
-      <button class="primary" onclick="go('sell')">＋ New Sale</button>
-      <button onclick="go('products')">Products</button>
-      <button onclick="go('reports')">Reports</button>
-    </div>
-  </div>
-
-  <div class="card">
-    <h2>Recent Sales</h2>
-    <div id="recentSales"></div>
-  </div>
-
-  <div class="card">
-    <h2>Low Stock Alerts</h2>
-    <div id="stockAlerts"></div>
-  </div>
+ <h1 data-i18n="dashboard">Dashboard</h1>
+ <div class="card income-card">
+  <div class="row"><span class="income-title" data-i18n="todaysIncome">Today's Income</span><span class="status" style="color:var(--green)" data-i18n="liveUpdate">● LIVE</span></div>
+  <div class="income-amount" id="dailyIncomeAmount">0 SSP</div>
+  <div class="progress-track"><div class="progress-fill" id="dailyIncomeBar"></div></div>
+  <div class="income-meta"><span id="dailyIncomePercent">0% of daily target</span><span id="dailyTargetLabel">Target: 100,000 SSP</span></div>
+  <div id="targetReachedMessage" class="target-reached hidden">★ Target Reached!</div>
+ </div>
+ <div class="grid">
+  <div class="card stat"><span data-i18n="totalProducts">Total Products</span><strong id="productCount">0</strong></div>
+  <div class="card stat"><span data-i18n="totalTransactions">Total Transactions</span><strong id="saleCount">0</strong></div>
+  <div class="card stat"><span data-i18n="todaysRevenue">Today's Revenue</span><strong id="todayRevenue">0 SSP</strong></div>
+  <div class="card stat"><span data-i18n="lowStock">Low Stock</span><strong id="lowStock">0</strong></div>
+ </div>
+ <div class="card"><h2 data-i18n="quickActions">Quick Actions</h2><div class="actions"><button class="primary" onclick="go('sell')" data-i18n="newSale">＋ New Sale</button><button onclick="go('products')" data-i18n="products">Products</button><button onclick="go('reports')" data-i18n="reports">Reports</button></div></div>
+ <div class="card"><h2 data-i18n="recentSales">Recent Sales</h2><div id="recentSales"></div></div>
+ <div class="card"><h2 data-i18n="lowStockAlerts">Low Stock Alerts</h2><div id="stockAlerts"></div></div>
 </section>
 
-<!-- PRODUCTS -->
 <section id="products" class="page hidden">
-  <h1>Products & Inventory</h1>
-
-  <div class="card" id="productFormCard">
-    <h2>Register Product</h2>
-
-    <form id="productForm">
-      <div class="form-grid">
-        <div class="full">
-          <label>Product Name</label>
-          <input id="pName" required placeholder="Enter product name">
-        </div>
-
-        <div>
-          <label>Barcode</label>
-          <input id="pBarcode" placeholder="Barcode number">
-        </div>
-
-        <div>
-          <label>Category</label>
-          <input id="pCategory" placeholder="Food, Drinks, etc.">
-        </div>
-
-        <div>
-          <label>Purchase Price</label>
-          <input id="pPurchase" type="number" min="0" value="0">
-        </div>
-
-        <div>
-          <label>Selling Price</label>
-          <input id="pPrice" type="number" min="0.01" step="any" required>
-        </div>
-
-        <div>
-          <label>Opening Quantity</label>
-          <input id="pQuantity" type="number" min="0" value="0" required>
-        </div>
-
-        <div>
-          <label>Low Stock Alert</label>
-          <input id="pMinimum" type="number" min="0" value="5">
-        </div>
-      </div>
-
-      <button class="primary" type="submit">Save Product</button>
-      <button type="reset">Clear</button>
-    </form>
-  </div>
-
-  <div class="card">
-    <h2>Product List</h2>
-    <input id="productSearch" placeholder="Search name or barcode...">
-    <div id="productList"></div>
-  </div>
+ <h1 data-i18n="productsInventory">Products & Inventory</h1>
+ <div class="card" id="productFormCard"><h2 data-i18n="registerProduct">Register Product</h2>
+  <form id="productForm"><div class="form-grid">
+   <div class="full"><label data-i18n="productName">Product Name</label><input id="pName" required placeholder="Enter product name"></div>
+   <div><label>Barcode</label><input id="pBarcode" placeholder="Barcode number"></div>
+   <div><label data-i18n="category">Category</label><input id="pCategory" placeholder="Food, Drinks, etc."></div>
+   <div><label data-i18n="purchasePrice">Purchase Price</label><input id="pPurchase" type="number" min="0" value="0"></div>
+   <div><label data-i18n="sellingPrice">Selling Price</label><input id="pPrice" type="number" min="0.01" step="any" required></div>
+   <div><label data-i18n="openingQuantity">Opening Quantity</label><input id="pQuantity" type="number" min="0" value="0" required></div>
+   <div><label data-i18n="lowStockAlert">Low Stock Alert</label><input id="pMinimum" type="number" min="0" value="5"></div>
+  </div><button class="primary" type="submit" data-i18n="saveProduct">Save Product</button> <button type="reset" data-i18n="clear">Clear</button></form>
+ </div>
+ <div class="card"><h2 data-i18n="productList">Product List</h2><input id="productSearch" placeholder="Search name or barcode..."><div id="productList"></div></div>
 </section>
 
-<!-- SELL -->
 <section id="sell" class="page hidden">
-  <h1>New Sale</h1>
-
-  <div class="card">
-    <h2>Find Products</h2>
-
-    <input id="barcodeInput" placeholder="Enter or scan barcode">
-
-    <div class="actions">
-      <button class="primary" onclick="addBarcode()">Add Barcode</button>
-      <button onclick="startScanner()">📷 Camera Scanner</button>
-      <button class="danger" onclick="stopScanner()">Close Camera</button>
-    </div>
-
-    <video id="scanner" class="hidden" autoplay playsinline></video>
-
-    <input id="saleSearch" placeholder="Search products by name...">
-    <div id="saleProductList"></div>
-  </div>
-
-  <div class="card">
-    <h2>Shopping Cart</h2>
-    <div id="cartList"></div>
-
-    <div class="row" style="margin-top:15px">
-      <strong>Subtotal</strong>
-      <strong id="cartTotal">0 SSP</strong>
-    </div>
-
-    <hr style="border:0;border-top:1px solid var(--border);margin:15px 0">
-
-    <label>Amount Received</label>
-    <input id="amountPaid" type="number" min="0" step="any" placeholder="Enter customer payment">
-
-    <div class="row">
-      <strong>Change</strong>
-      <span class="total" id="changeAmount">0 SSP</span>
-    </div>
-
-    <button class="primary" style="width:100%;margin-top:18px" onclick="completeSale()">
-      Complete Sale
-    </button>
-  </div>
+ <h1 data-i18n="newSale">New Sale</h1>
+ <div class="card"><h2 data-i18n="findProducts">Find Products</h2>
+  <input id="barcodeInput" placeholder="Enter or scan barcode">
+  <div class="actions"><button class="primary" onclick="addBarcode()" data-i18n="addBarcode">Add Barcode</button><button onclick="startScanner()">📷 Camera Scanner</button><button class="danger" onclick="stopScanner()" data-i18n="closeCamera">Close Camera</button></div>
+  <video id="scanner" class="hidden" autoplay playsinline></video><input id="saleSearch" placeholder="Search products by name..."><div id="saleProductList"></div>
+ </div>
+ <div class="card"><h2 data-i18n="shoppingCart">Shopping Cart</h2><div id="cartList"></div>
+  <div class="row" style="margin-top:15px"><strong data-i18n="subtotal">Subtotal</strong><strong id="cartTotal">0 SSP</strong></div>
+  <hr style="border:0;border-top:1px solid var(--border);margin:15px 0">
+  <label data-i18n="amountReceived">Amount Received</label><input id="amountPaid" type="number" min="0" step="any" placeholder="Enter customer payment">
+  <div class="row"><strong data-i18n="change">Change</strong><span class="total" id="changeAmount">0 SSP</span></div>
+  <button class="primary" style="width:100%;margin-top:18px" onclick="completeSale()" data-i18n="completeSale">Complete Sale</button>
+ </div>
 </section>
 
-<!-- HISTORY -->
-<section id="history" class="page hidden">
-  <h1>Sales History</h1>
-  <input id="historySearch" placeholder="Search receipt number...">
-  <div id="salesHistory"></div>
-</section>
-
-<!-- REPORTS -->
+<section id="history" class="page hidden"><h1 data-i18n="salesHistory">Sales History</h1><input id="historySearch" placeholder="Search receipt number..."><div id="salesHistory"></div></section>
 <section id="reports" class="page hidden">
-  <h1>Business Reports</h1>
-
-  <div class="grid">
-    <div class="card stat">
-      <span>Total Revenue</span>
-      <strong id="reportRevenue">0</strong>
-    </div>
-    <div class="card stat">
-      <span>Estimated Gross Profit</span>
-      <strong id="reportProfit">0</strong>
-    </div>
-    <div class="card stat">
-      <span>Products Sold</span>
-      <strong id="itemsSold">0</strong>
-    </div>
-    <div class="card stat">
-      <span>Transactions</span>
-      <strong id="reportTransactions">0</strong>
-    </div>
-  </div>
-
-  <div class="card">
-    <h2>Best Selling Products</h2>
-    <div id="bestSellers"></div>
-  </div>
-
-  <button onclick="exportData()">Export Sales CSV</button>
-  <button onclick="window.print()">Print Report</button>
+ <h1 data-i18n="businessReports">Business Reports</h1>
+ <div class="grid"><div class="card stat"><span data-i18n="totalRevenue">Total Revenue</span><strong id="reportRevenue">0</strong></div><div class="card stat"><span data-i18n="grossProfit">Estimated Gross Profit</span><strong id="reportProfit">0</strong></div><div class="card stat"><span data-i18n="productsSold">Products Sold</span><strong id="itemsSold">0</strong></div><div class="card stat"><span data-i18n="transactions">Transactions</span><strong id="reportTransactions">0</strong></div></div>
+ <div class="card"><h2 data-i18n="bestSellers">Best Selling Products</h2><div id="bestSellers"></div></div><button onclick="exportData()" data-i18n="exportCSV">Export Sales CSV</button> <button onclick="window.print()" data-i18n="printReport">Print Report</button>
 </section>
 
-<!-- SETTINGS -->
 <section id="settings" class="page hidden">
-  <h1>Settings</h1>
-
-  <div class="card">
-    <h2>Shop Information</h2>
-
-    <label>Shop Name</label>
-    <input id="settingShopName">
-
-    <label>Currency</label>
-    <select id="settingCurrency">
-      <option value="SSP">SSP</option>
-      <option value="USD">USD</option>
-      <option value="KES">KES</option>
-      <option value="UGX">UGX</option>
-    </select>
-
-    <button class="primary" onclick="saveSettings()">Save Settings</button>
-  </div>
-
-  <div class="card">
-    <h2>User Interface</h2>
-    <label>Current Role (local demonstration only)</label>
-    <select id="settingRole">
-      <option value="admin">Administrator</option>
-      <option value="salesperson">Salesperson</option>
-    </select>
-    <button onclick="changeRole()">Change Role</button>
-    <p style="color:var(--muted);font-size:12px">
-      This role selector is for testing the interface. It is not secure authentication.
-    </p>
-  </div>
-
-  <div class="card">
-    <h2>Data Management</h2>
-    <button onclick="exportBackup()">Export Local Backup</button>
-    <label>Restore Backup</label>
-    <input type="file" id="backupFile" accept=".json">
-    <button onclick="restoreBackup()">Restore Data</button>
-  </div>
-
-  <div class="card">
-    <h2>Application Information</h2>
-    <p>ShopScan POS</p>
-    <p>Version 1.0.0</p>
-    <p>Offline-first local database</p>
-    <p id="storageInfo"></p>
-  </div>
+ <h1 data-i18n="settings">Settings</h1>
+ <div class="card"><h2 data-i18n="shopInformation">Shop Information</h2>
+  <div id="shopNameEditor"><label data-i18n="shopName">Shop Name</label><input id="settingShopName" placeholder="Enter your shop name"><button class="primary" onclick="saveShopName()" data-i18n="saveShopName">Save Shop Name</button></div>
+  <div class="settings-row"><div><label data-i18n="currency">Currency</label><select id="settingCurrency"><option value="SSP">SSP</option><option value="USD">USD</option><option value="KES">KES</option><option value="UGX">UGX</option></select></div><div style="align-self:end"><button class="primary" onclick="saveSettings()" data-i18n="saveSettings">Save Settings</button></div></div>
+ </div>
+ <div class="card"><h2 data-i18n="dailyTargetSettings">Daily Income Target</h2><label data-i18n="dailyTarget">Daily target amount</label><input id="dailyTargetInput" type="number" min="1" step="any" placeholder="100000"><p style="font-size:12px;color:var(--muted)" data-i18n="dailyTargetHelp">The dashboard progress bar uses today's completed sales and this target.</p><button class="primary" onclick="saveDailyTarget()" data-i18n="saveTarget">Save Daily Target</button></div>
+ <div class="card"><h2 data-i18n="appearance">Appearance</h2><label data-i18n="theme">Theme</label><select id="themeSelect" onchange="setTheme(this.value)"><option value="light">Light</option><option value="dark">Dark</option></select><label data-i18n="language">Language</label><select id="languageSelect" onchange="setLanguage(this.value)"><option value="en">English</option><option value="ar">العربية</option><option value="sw">Kiswahili</option></select></div>
+ <div class="card"><h2 data-i18n="accountSecurity">Account & Security</h2><p id="accountEmail" style="color:var(--muted)">Not signed in to Supabase</p><button onclick="logoutUser()" data-i18n="signOut">Sign out</button><p style="font-size:12px;color:var(--muted)" data-i18n="authNote">Google and email verification use Supabase Auth. Offline mode keeps local sales available on this device.</p></div>
+ <div class="card"><h2 data-i18n="userInterface">User Interface</h2><label data-i18n="currentRole">Current Role (local demonstration only)</label><select id="settingRole"><option value="admin">Administrator</option><option value="salesperson">Salesperson</option></select><button onclick="changeRole()" data-i18n="changeRole">Change Role</button><p style="color:var(--muted);font-size:12px" data-i18n="roleWarning">This role selector is for testing the interface. It is not secure authorization.</p></div>
+ <div class="card"><h2 data-i18n="dataManagement">Data Management</h2><button onclick="exportBackup()" data-i18n="exportBackup">Export Local Backup</button><label data-i18n="restoreBackup">Restore Backup</label><input type="file" id="backupFile" accept=".json"><button onclick="restoreBackup()" data-i18n="restoreData">Restore Data</button></div>
+ <div class="card"><h2 data-i18n="appInformation">Application Information</h2><p>ShopScan POS</p><p>Version 2.0.0</p><p data-i18n="offlineDatabase">Offline-first local database</p><p id="storageInfo"></p></div>
 </section>
-
-<!-- RECEIPT -->
-<div id="receipt" class="hidden"></div>
-
-<div id="message" class="message hidden"></div>
-
+<div id="receipt" class="hidden"></div><div id="message" class="message hidden"></div>
 </main>
-
-<footer>
-  <span>ShopScan POS © 2026</span>
-  <span id="footerStatus">Local database ready</span>
-</footer>
+<footer><span>ShopScan POS © 2026</span><span id="footerStatus">Local database ready</span></footer>
 
 <script>
 "use strict";
 
-/* ===================================
-   DATABASE
-=================================== */
+/* Supabase project configuration supplied by the owner.
+   Publishable/anon keys are intended for browser use. Never place service-role keys here. */
+const SUPABASE_URL="https://nnbuetjgtejmyxctnsnl.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_RlYVrG84K7FrRxrnTkXkYw_TDtCLbGs";
+const supabaseClient=(window.supabase&&window.supabase.createClient)
+ ? window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY) : null;
 
-const DB_NAME = "ShopScanDatabase";
-const DB_VERSION = 1;
+/* Existing local database retained */
+const DB_NAME="ShopScanDatabase",DB_VERSION=1;
+let database,cart=[],currentRole="admin",currency="SSP",shopName="My Shop",scannerStream=null;
+let dailyTarget=100000,language="en",theme="light",authMode="email",authUser=null,offlineMode=false;
 
-let database;
-let cart = [];
-let currentRole = "admin";
-let currency = "SSP";
-let shopName = "My Shop";
-let scannerStream = null;
-
-function openDatabase() {
-  return new Promise((resolve,reject)=>{
-    const request = indexedDB.open(DB_NAME,DB_VERSION);
-
-    request.onupgradeneeded = event => {
-      const db = event.target.result;
-
-      if(!db.objectStoreNames.contains("products")){
-        db.createObjectStore("products",{keyPath:"id"});
-      }
-
-      if(!db.objectStoreNames.contains("sales")){
-        db.createObjectStore("sales",{keyPath:"id"});
-      }
-
-      if(!db.objectStoreNames.contains("settings")){
-        db.createObjectStore("settings",{keyPath:"id"});
-      }
-    };
-
-    request.onsuccess = () => {
-      database = request.result;
-      resolve(database);
-    };
-
-    request.onerror = () => reject(request.error);
-  });
+const translations={
+en:{
+ dashboard:"Dashboard",products:"Products",newSale:"New Sale",sales:"Sales",reports:"Reports",settings:"Settings",
+ todaysIncome:"Today's Income",liveUpdate:"● LIVE",totalProducts:"Total Products",totalTransactions:"Total Transactions",todaysRevenue:"Today's Revenue",lowStock:"Low Stock",quickActions:"Quick Actions",recentSales:"Recent Sales",lowStockAlerts:"Low Stock Alerts",
+ productsInventory:"Products & Inventory",registerProduct:"Register Product",productName:"Product Name",category:"Category",purchasePrice:"Purchase Price",sellingPrice:"Selling Price",openingQuantity:"Opening Quantity",lowStockAlert:"Low Stock Alert",saveProduct:"Save Product",clear:"Clear",productList:"Product List",
+ findProducts:"Find Products",addBarcode:"Add Barcode",closeCamera:"Close Camera",shoppingCart:"Shopping Cart",subtotal:"Subtotal",amountReceived:"Amount Received",change:"Change",completeSale:"Complete Sale",salesHistory:"Sales History",businessReports:"Business Reports",totalRevenue:"Total Revenue",grossProfit:"Estimated Gross Profit",productsSold:"Products Sold",transactions:"Transactions",bestSellers:"Best Selling Products",exportCSV:"Export Sales CSV",printReport:"Print Report",
+ shopInformation:"Shop Information",shopName:"Shop Name",saveShopName:"Save Shop Name",currency:"Currency",saveSettings:"Save Settings",dailyTargetSettings:"Daily Income Target",dailyTarget:"Daily target amount",dailyTargetHelp:"The dashboard progress bar uses today's completed sales and this target.",saveTarget:"Save Daily Target",appearance:"Appearance",theme:"Theme",language:"Language",accountSecurity:"Account & Security",signOut:"Sign out",authNote:"Google and email verification use Supabase Auth. Offline mode keeps local sales available on this device.",userInterface:"User Interface",currentRole:"Current Role (local demonstration only)",changeRole:"Change Role",roleWarning:"This role selector is for testing the interface. It is not secure authorization.",dataManagement:"Data Management",exportBackup:"Export Local Backup",restoreBackup:"Restore Backup",restoreData:"Restore Data",appInformation:"Application Information",offlineDatabase:"Offline-first local database",targetReached:"★ Target Reached!",target:"Target",percent:"of daily target",editShop:"✎ Edit shop name",save:"Save",cancel:"Cancel"
+},
+sw:{
+ dashboard:"Dashibodi",products:"Bidhaa",newSale:"Uuzaji Mpya",sales:"Mauzo",reports:"Ripoti",settings:"Mipangilio",
+ todaysIncome:"Mapato ya Leo",liveUpdate:"● MOJA KWA MOJA",totalProducts:"Jumla ya Bidhaa",totalTransactions:"Jumla ya Miamala",todaysRevenue:"Mapato ya Leo",lowStock:"Bidhaa Zilizopungua",quickActions:"Vitendo vya Haraka",recentSales:"Mauzo ya Hivi Karibuni",lowStockAlerts:"Tahadhari ya Bidhaa Chache",
+ productsInventory:"Bidhaa na Stoo",registerProduct:"Sajili Bidhaa",productName:"Jina la Bidhaa",category:"Aina",purchasePrice:"Bei ya Kununua",sellingPrice:"Bei ya Kuuza",openingQuantity:"Kiasi cha Kuanza",lowStockAlert:"Tahadhari ya Kiasi Kidogo",saveProduct:"Hifadhi Bidhaa",clear:"Futa",productList:"Orodha ya Bidhaa",
+ findProducts:"Tafuta Bidhaa",addBarcode:"Ongeza Msimbo",closeCamera:"Funga Kamera",shoppingCart:"Kikapu cha Ununuzi",subtotal:"Jumla Ndogo",amountReceived:"Kiasi Kilichopokelewa",change:"Chenji",completeSale:"Kamilisha Mauzo",salesHistory:"Historia ya Mauzo",businessReports:"Ripoti za Biashara",totalRevenue:"Jumla ya Mapato",grossProfit:"Faida Ghafi Inayokadiriwa",productsSold:"Bidhaa Zilizouzwa",transactions:"Miamala",bestSellers:"Bidhaa Zinazouzwa Sana",exportCSV:"Hamisha Mauzo CSV",printReport:"Chapisha Ripoti",
+ shopInformation:"Taarifa za Duka",shopName:"Jina la Duka",saveShopName:"Hifadhi Jina la Duka",currency:"Sarafu",saveSettings:"Hifadhi Mipangilio",dailyTargetSettings:"Lengo la Mapato ya Kila Siku",dailyTarget:"Kiasi cha lengo la kila siku",dailyTargetHelp:"Upau wa dashibodi hutumia mauzo yaliyokamilika leo na lengo hili.",saveTarget:"Hifadhi Lengo",appearance:"Muonekano",theme:"Mandhari",language:"Lugha",accountSecurity:"Akaunti na Usalama",signOut:"Ondoka",authNote:"Google na uthibitishaji wa barua pepe hutumia Supabase Auth. Hali ya nje ya mtandao huhifadhi mauzo kwenye kifaa hiki.",userInterface:"Kiolesura",currentRole:"Jukumu la Sasa (majaribio tu)",changeRole:"Badilisha Jukumu",roleWarning:"Chaguo hili ni la majaribio ya kiolesura tu; si ruhusa salama.",dataManagement:"Usimamizi wa Data",exportBackup:"Hamisha Nakala ya Data",restoreBackup:"Rejesha Nakala",restoreData:"Rejesha Data",appInformation:"Taarifa za Programu",offlineDatabase:"Hifadhidata ya ndani inayofanya kazi bila mtandao",targetReached:"★ Lengo Limefikiwa!",target:"Lengo",percent:"ya lengo la kila siku",editShop:"✎ Hariri jina la duka",save:"Hifadhi",cancel:"Ghairi"
+},
+ar:{
+ dashboard:"لوحة التحكم",products:"المنتجات",newSale:"عملية بيع جديدة",sales:"المبيعات",reports:"التقارير",settings:"الإعدادات",
+ todaysIncome:"دخل اليوم",liveUpdate:"● مباشر",totalProducts:"إجمالي المنتجات",totalTransactions:"إجمالي المعاملات",todaysRevenue:"إيرادات اليوم",lowStock:"مخزون منخفض",quickActions:"إجراءات سريعة",recentSales:"أحدث المبيعات",lowStockAlerts:"تنبيهات المخزون المنخفض",
+ productsInventory:"المنتجات والمخزون",registerProduct:"إضافة منتج",productName:"اسم المنتج",category:"الفئة",purchasePrice:"سعر الشراء",sellingPrice:"سعر البيع",openingQuantity:"الكمية الافتتاحية",lowStockAlert:"تنبيه انخفاض المخزون",saveProduct:"حفظ المنتج",clear:"مسح",productList:"قائمة المنتجات",
+ findProducts:"البحث عن المنتجات",addBarcode:"إضافة الرمز",closeCamera:"إغلاق الكاميرا",shoppingCart:"سلة المشتريات",subtotal:"المجموع الفرعي",amountReceived:"المبلغ المستلم",change:"الباقي",completeSale:"إتمام البيع",salesHistory:"سجل المبيعات",businessReports:"تقارير الأعمال",totalRevenue:"إجمالي الإيرادات",grossProfit:"إجمالي الربح التقديري",productsSold:"المنتجات المباعة",transactions:"المعاملات",bestSellers:"المنتجات الأكثر مبيعاً",exportCSV:"تصدير المبيعات CSV",printReport:"طباعة التقرير",
+ shopInformation:"معلومات المتجر",shopName:"اسم المتجر",saveShopName:"حفظ اسم المتجر",currency:"العملة",saveSettings:"حفظ الإعدادات",dailyTargetSettings:"هدف الدخل اليومي",dailyTarget:"مبلغ الهدف اليومي",dailyTargetHelp:"يعرض شريط لوحة التحكم مبيعات اليوم المكتملة مقارنة بهذا الهدف.",saveTarget:"حفظ الهدف اليومي",appearance:"المظهر",theme:"السمة",language:"اللغة",accountSecurity:"الحساب والأمان",signOut:"تسجيل الخروج",authNote:"يستخدم تسجيل Google ورموز البريد الإلكتروني خدمة Supabase Auth. يتيح وضع عدم الاتصال الوصول إلى المبيعات المحلية على هذا الجهاز.",userInterface:"واجهة المستخدم",currentRole:"الدور الحالي (للتجربة فقط)",changeRole:"تغيير الدور",roleWarning:"هذا الخيار لاختبار الواجهة وليس نظام صلاحيات آمن.",dataManagement:"إدارة البيانات",exportBackup:"تصدير نسخة احتياطية",restoreBackup:"استعادة النسخة الاحتياطية",restoreData:"استعادة البيانات",appInformation:"معلومات التطبيق",offlineDatabase:"قاعدة بيانات محلية تعمل دون اتصال",targetReached:"★ تم تحقيق الهدف!",target:"الهدف",percent:"من الهدف اليومي",editShop:"✎ تعديل اسم المتجر",save:"حفظ",cancel:"إلغاء"
 }
+};
 
-function storeData(store,mode="readonly"){
-  return database.transaction(store,mode).objectStore(store);
+function t(key){return (translations[language]&&translations[language][key])||translations.en[key]||key}
+function applyTranslations(){
+ document.documentElement.lang=language;document.documentElement.dir=language==="ar"?"rtl":"ltr";
+ document.querySelectorAll("[data-i18n]").forEach(el=>{const key=el.dataset.i18n;if(t(key))el.textContent=t(key)});
+ document.getElementById("shopEditButton").textContent=t("editShop");
+ document.getElementById("targetReachedMessage").textContent=t("targetReached");
+ refreshDashboard().catch(console.error);
 }
-
-function dbGetAll(store){
-  return new Promise((resolve,reject)=>{
-    const request=storeData(store).getAll();
-    request.onsuccess=()=>resolve(request.result);
-    request.onerror=()=>reject(request.error);
-  });
-}
-
-function dbPut(store,data){
-  return new Promise((resolve,reject)=>{
-    const tx=database.transaction(store,"readwrite");
-    tx.objectStore(store).put(data);
-    tx.oncomplete=()=>resolve(true);
-    tx.onerror=()=>reject(tx.error);
-  });
-}
-
-function dbDelete(store,id){
-  return new Promise((resolve,reject)=>{
-    const tx=database.transaction(store,"readwrite");
-    tx.objectStore(store).delete(id);
-    tx.oncomplete=()=>resolve(true);
-    tx.onerror=()=>reject(tx.error);
-  });
-}
-
-async function getProducts(){
-  return dbGetAll("products");
-}
-
-async function getSales(){
-  return dbGetAll("sales");
-}
-
-/* ===================================
-   UTILITIES
-=================================== */
-
-const money = value =>
-  Number(value||0).toLocaleString(undefined,{
-    maximumFractionDigits:2
-  })+" "+currency;
-
-const escapeHTML = value =>
-  String(value??"").replace(/[&<>"']/g,c=>({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#39;"
-  })[c]);
-
-function notify(text){
-  const box=document.getElementById("message");
-  box.textContent=text;
-  box.classList.remove("hidden");
-
-  clearTimeout(notify.timer);
-  notify.timer=setTimeout(()=>{
-    box.classList.add("hidden");
-  },3500);
-}
-
-function today(){
-  return new Date().toDateString();
-}
-
-function newId(){
-  return crypto.randomUUID();
-}
-
-/* ===================================
-   NAVIGATION
-=================================== */
-
-function go(page){
-  stopScanner();
-
-  document.querySelectorAll(".page").forEach(section=>{
-    section.classList.add("hidden");
-  });
-
-  document.getElementById(page).classList.remove("hidden");
-
-  document.querySelectorAll("nav button").forEach(button=>{
-    button.classList.toggle(
-      "active",
-      button.dataset.page===page
-    );
-  });
-
-  refreshPage(page);
-}
-
-document.querySelectorAll("nav button").forEach(button=>{
-  button.addEventListener("click",()=>{
-    go(button.dataset.page);
-  });
-});
-
-/* ===================================
-   ROLE CONTROL
-=================================== */
-
-function applyRole(){
-  document.getElementById("roleLabel").textContent=
-    currentRole.toUpperCase();
-
-  const admin=currentRole==="admin";
-
-  document.getElementById("productFormCard")
-    .classList.toggle("hidden",!admin);
-
-  document.querySelectorAll(
-    'nav button[data-page="settings"],nav button[data-page="reports"]'
-  ).forEach(button=>{
-    button.classList.toggle("hidden",!admin);
-  });
-}
-
-function changeRole(){
-  currentRole=document.getElementById("settingRole").value;
-  localStorage.setItem("shopscan_role",currentRole);
-  applyRole();
-  notify("Interface role changed.");
-}
-
-/* ===================================
-   PRODUCT MANAGEMENT
-=================================== */
-
-document.getElementById("productForm")
-.addEventListener("submit",async event=>{
-  event.preventDefault();
-
-  if(currentRole!=="admin"){
-    notify("Administrator access required.");
-    return;
-  }
-
-  const name=document.getElementById("pName").value.trim();
-  const barcode=document.getElementById("pBarcode").value.trim();
-  const products=await getProducts();
-
-  if(barcode && products.some(p=>p.barcode===barcode)){
-    notify("This barcode already exists.");
-    return;
-  }
-
-  const product={
-    id:newId(),
-    name,
-    barcode,
-    category:document.getElementById("pCategory").value.trim()||"General",
-    purchase:Number(document.getElementById("pPurchase").value||0),
-    price:Number(document.getElementById("pPrice").value),
-    quantity:Number(document.getElementById("pQuantity").value),
-    minimum:Number(document.getElementById("pMinimum").value||5),
-    createdAt:new Date().toISOString()
-  };
-
-  await dbPut("products",product);
-
-  event.target.reset();
-  document.getElementById("pQuantity").value=0;
-  document.getElementById("pPurchase").value=0;
-  document.getElementById("pMinimum").value=5;
-
-  notify("Product saved successfully.");
-  await refreshPage("products");
-  await refreshDashboard();
-});
-
-async function renderProducts(){
-  const products=await getProducts();
-  const search=document.getElementById("productSearch").value.toLowerCase();
-
-  const list=products.filter(p=>
-    p.name.toLowerCase().includes(search)||
-    (p.barcode||"").includes(search)
-  );
-
-  const container=document.getElementById("productList");
-
-  if(!list.length){
-    container.innerHTML='<div class="empty">No products found.</div>';
-    return;
-  }
-
-  container.innerHTML=list.map(p=>`
-    <div class="product">
-      <div>
-        <strong>${escapeHTML(p.name)}</strong>
-        <small>Barcode: ${escapeHTML(p.barcode||"None")}</small>
-        <small>${escapeHTML(p.category)}</small>
-        <small>Stock: ${p.quantity}</small>
-      </div>
-      <div>
-        <strong>${money(p.price)}</strong>
-        <small>Cost: ${money(p.purchase)}</small>
-        <div class="actions">
-          <button onclick="adjustStock('${p.id}',1)">+ Stock</button>
-          <button onclick="editProduct('${p.id}')">Edit</button>
-          <button class="danger" onclick="deleteProduct('${p.id}')">Delete</button>
-        </div>
-      </div>
-    </div>
-  `).join("");
-}
-
-async function editProduct(id){
-  if(currentRole!=="admin")return notify("Admin access required.");
-
-  const products=await getProducts();
-  const p=products.find(item=>item.id===id);
-  if(!p)return;
-
-  const name=prompt("Product name:",p.name);
-  if(name===null)return;
-
-  const price=prompt("Selling price:",p.price);
-  if(price===null)return;
-
-  const quantity=prompt("Available quantity:",p.quantity);
-  if(quantity===null)return;
-
-  if(!name.trim()||Number(price)<=0||Number(quantity)<0){
-    return notify("Invalid product information.");
-  }
-
-  p.name=name.trim();
-  p.price=Number(price);
-  p.quantity=Number(quantity);
-  p.updatedAt=new Date().toISOString();
-
-  await dbPut("products",p);
-  notify("Product updated.");
-  await refreshPage("products");
-}
-
-async function adjustStock(id,amount){
-  if(currentRole!=="admin")return notify("Admin access required.");
-
-  const products=await getProducts();
-  const p=products.find(item=>item.id===id);
-  if(!p)return;
-
-  const quantity=Number(prompt("Quantity to add:",amount));
-  if(!Number.isFinite(quantity)||quantity<=0)return;
-
-  p.quantity+=quantity;
-  await dbPut("products",p);
-
-  notify("Stock updated.");
-  await refreshPage("products");
-  await refreshDashboard();
-}
-
-async function deleteProduct(id){
-  if(currentRole!=="admin")return notify("Admin access required.");
-
-  if(!confirm("Delete this product?"))return;
-
-  await dbDelete("products",id);
-  notify("Product deleted.");
-  await refreshPage("products");
-  await refreshDashboard();
-}
-
-document.getElementById("productSearch")
-.addEventListener("input",renderProducts);
-
-/* ===================================
-   CHECKOUT
-=================================== */
-
-async function addBarcode(){
-  const code=document.getElementById("barcodeInput").value.trim();
-  if(!code)return;
-
-  const products=await getProducts();
-  const p=products.find(item=>item.barcode===code);
-
-  if(!p){
-    notify("Product not found.");
-    return;
-  }
-
-  addToCart(p);
-  document.getElementById("barcodeInput").value="";
-}
-
-async function addToCart(product){
-  const products=await getProducts();
-  const current=products.find(p=>p.id===product.id);
-
-  if(!current||current.quantity<=0){
-    return notify("Product is out of stock.");
-  }
-
-  const existing=cart.find(p=>p.id===product.id);
-
-  if(existing){
-    if(existing.quantity+1>current.quantity){
-      return notify("Not enough stock.");
-    }
-    existing.quantity++;
-  }else{
-    cart.push({...product,quantity:1});
-  }
-
-  renderCart();
-}
-
-function updateCart(id,change){
-  const item=cart.find(p=>p.id===id);
-  if(!item)return;
-
-  if(change<0&&item.quantity===1){
-    cart=cart.filter(p=>p.id!==id);
-  }else{
-    item.quantity+=change;
-  }
-
-  renderCart();
-}
-
-function removeCartItem(id){
-  cart=cart.filter(p=>p.id!==id);
-  renderCart();
-}
-
-function cartTotal(){
-  return cart.reduce(
-    (sum,item)=>sum+item.price*item.quantity,0
-  );
-}
-
-function renderCart(){
-  const container=document.getElementById("cartList");
-
-  if(!cart.length){
-    container.innerHTML='<div class="empty">Your cart is empty.</div>';
-  }else{
-    container.innerHTML=cart.map(item=>`
-      <div class="cart-row">
-        <div>
-          <strong>${escapeHTML(item.name)}</strong>
-          <small>${money(item.price)}</small>
-        </div>
-        <button onclick="updateCart('${item.id}',-1)">−</button>
-        <strong>${item.quantity}</strong>
-        <button onclick="updateCart('${item.id}',1)">+</button>
-        <button class="danger" onclick="removeCartItem('${item.id}')">×</button>
-      </div>
-    `).join("");
-  }
-
-  const total=cartTotal();
-  document.getElementById("cartTotal").textContent=money(total);
-  calculateChange();
-}
-
-function calculateChange(){
-  const paid=Number(document.getElementById("amountPaid").value||0);
-  const change=paid-cartTotal();
-
-  document.getElementById("changeAmount").textContent=
-    money(Math.max(0,change));
-}
-
-document.getElementById("amountPaid")
-.addEventListener("input",calculateChange);
-
-async function completeSale(){
-  if(!cart.length)return notify("Cart is empty.");
-
-  const total=cartTotal();
-  const paid=Number(document.getElementById("amountPaid").value);
-
-  if(!Number.isFinite(paid)||paid<total){
-    return notify("Insufficient payment.");
-  }
-
-  const products=await getProducts();
-
-  for(const item of cart){
-    const p=products.find(product=>product.id===item.id);
-
-    if(!p||p.quantity<item.quantity){
-      return notify("Insufficient stock: "+item.name);
-    }
-  }
-
-  const sale={
-    id:newId(),
-    receipt:"SS-"+Date.now(),
-    total,
-    paid,
-    change:paid-total,
-    createdAt:new Date().toISOString(),
-    items:cart.map(item=>({
-      id:item.id,
-      name:item.name,
-      quantity:item.quantity,
-      price:item.price,
-      purchase:item.purchase,
-      subtotal:item.price*item.quantity
-    }))
-  };
-
-  const tx=database.transaction(
-    ["products","sales"],"readwrite"
-  );
-
-  const productStore=tx.objectStore("products");
-
-  for(const item of sale.items){
-    const p=products.find(product=>product.id===item.id);
-    p.quantity-=item.quantity;
-    productStore.put(p);
-  }
-
-  tx.objectStore("sales").add(sale);
-
-  tx.oncomplete=()=>{
-    cart=[];
-    document.getElementById("amountPaid").value="";
-    renderCart();
-    renderReceipt(sale);
-    notify("Sale completed successfully!");
-    refreshDashboard();
-    renderHistory();
-  };
-
-  tx.onerror=()=>{
-    notify("Transaction failed. No sale was completed.");
-  };
-}
-
-/* ===================================
-   RECEIPTS
-=================================== */
-
-function renderReceipt(sale){
-  const container=document.getElementById("receipt");
-
-  container.innerHTML=`
-    <div class="receipt">
-      <h2>${escapeHTML(shopName)}</h2>
-      <p style="text-align:center">SALES RECEIPT</p>
-      <hr>
-      <p>Receipt: ${escapeHTML(sale.receipt)}</p>
-      <p>Date: ${new Date(sale.createdAt).toLocaleString()}</p>
-      <hr>
-      ${sale.items.map(item=>`
-        <div class="receipt-line">
-          <span>${escapeHTML(item.name)} x${item.quantity}</span>
-          <span>${money(item.subtotal)}</span>
-        </div>
-      `).join("")}
-      <hr>
-      <div class="receipt-line"><strong>Total</strong><strong>${money(sale.total)}</strong></div>
-      <div class="receipt-line"><span>Paid</span><span>${money(sale.paid)}</span></div>
-      <div class="receipt-line"><span>Change</span><span>${money(sale.change)}</span></div>
-      <hr>
-      <p style="text-align:center">Thank you for shopping with us!</p>
-      <button onclick="window.print()">Print Receipt</button>
-      <button onclick="closeReceipt()">Close</button>
-    </div>
-  `;
-
-  container.classList.remove("hidden");
-}
-
-function closeReceipt(){
-  document.getElementById("receipt").classList.add("hidden");
-}
-
-/* ===================================
-   BARCODE CAMERA
-=================================== */
-
-async function startScanner(){
-  if(!("BarcodeDetector" in window)){
-    return notify("Camera barcode scanning is not supported by this browser. Use manual barcode input or a USB scanner.");
-  }
-
-  try{
-    const video=document.getElementById("scanner");
-
-    scannerStream=await navigator.mediaDevices.getUserMedia({
-      video:{facingMode:{ideal:"environment"}}
-    });
-
-    video.srcObject=scannerStream;
-    video.classList.remove("hidden");
-
-    const detector=new BarcodeDetector({
-      formats:["ean_13","ean_8","upc_a","upc_e","code_128","qr_code"]
-    });
-
-    const scan=async()=>{
-      if(!scannerStream)return;
-
-      try{
-        const codes=await detector.detect(video);
-
-        if(codes.length){
-          document.getElementById("barcodeInput").value=
-            codes[0].rawValue;
-          await addBarcode();
-          stopScanner();
-          return;
-        }
-      }catch(error){}
-
-      if(scannerStream)requestAnimationFrame(scan);
-    };
-
-    video.onloadedmetadata=scan;
-  }catch(error){
-    notify("Camera permission denied or unavailable.");
-  }
-}
-
-function stopScanner(){
-  if(scannerStream){
-    scannerStream.getTracks().forEach(track=>track.stop());
-    scannerStream=null;
-  }
-
-  const video=document.getElementById("scanner");
-  video.srcObject=null;
-  video.classList.add("hidden");
-}
-
-/* ===================================
-   SALES HISTORY
-=================================== */
-
-async function renderHistory(){
-  const sales=await getSales();
-  const search=document.getElementById("historySearch").value.toLowerCase();
-
-  const filtered=sales
-    .filter(s=>s.receipt.toLowerCase().includes(search))
-    .sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
-
-  const container=document.getElementById("salesHistory");
-
-  if(!filtered.length){
-    container.innerHTML='<div class="empty">No sales found.</div>';
-    return;
-  }
-
-  container.innerHTML=filtered.map(s=>`
-    <div class="card">
-      <div class="row">
-        <strong>${escapeHTML(s.receipt)}</strong>
-        <strong>${money(s.total)}</strong>
-      </div>
-      <small>${new Date(s.createdAt).toLocaleString()}</small>
-      <p>${s.items.length} product types</p>
-      <button onclick="showSavedReceipt('${s.id}')">View Receipt</button>
-    </div>
-  `).join("");
-}
-
-async function showSavedReceipt(id){
-  const sales=await getSales();
-  const sale=sales.find(s=>s.id===id);
-  if(sale)renderReceipt(sale);
-}
-
-document.getElementById("historySearch")
-.addEventListener("input",renderHistory);
-
-/* ===================================
-   DASHBOARD
-=================================== */
+function setLanguage(value){language=["en","ar","sw"].includes(value)?value:"en";localStorage.setItem("shopscan_language",language);applyTranslations();notify("Language updated.");}
+function setTheme(value){theme=value==="dark"?"dark":"light";document.body.classList.toggle("dark",theme==="dark");localStorage.setItem("shopscan_theme",theme);document.getElementById("themeSelect").value=theme;}
+
+function openDatabase(){return new Promise((resolve,reject)=>{const request=indexedDB.open(DB_NAME,DB_VERSION);request.onupgradeneeded=event=>{const db=event.target.result;if(!db.objectStoreNames.contains("products"))db.createObjectStore("products",{keyPath:"id"});if(!db.objectStoreNames.contains("sales"))db.createObjectStore("sales",{keyPath:"id"});if(!db.objectStoreNames.contains("settings"))db.createObjectStore("settings",{keyPath:"id"});};request.onsuccess=()=>{database=request.result;resolve(database)};request.onerror=()=>reject(request.error)});}
+function storeData(store,mode="readonly"){return database.transaction(store,mode).objectStore(store)}
+function dbGetAll(store){return new Promise((resolve,reject)=>{const request=storeData(store).getAll();request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)})}
+function dbPut(store,data){return new Promise((resolve,reject)=>{const tx=database.transaction(store,"readwrite");tx.objectStore(store).put(data);tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error)})}
+function dbDelete(store,id){return new Promise((resolve,reject)=>{const tx=database.transaction(store,"readwrite");tx.objectStore(store).delete(id);tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error)})}
+async function getProducts(){return dbGetAll("products")}async function getSales(){return dbGetAll("sales")}
+const money=value=>Number(value||0).toLocaleString(undefined,{maximumFractionDigits:2})+" "+currency;
+const escapeHTML=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function notify(text){const box=document.getElementById("message");box.textContent=text;box.classList.remove("hidden");clearTimeout(notify.timer);notify.timer=setTimeout(()=>box.classList.add("hidden"),3500)}
+function today(){return new Date().toDateString()}function newId(){return crypto.randomUUID?crypto.randomUUID():"id-"+Date.now()+"-"+Math.random().toString(16).slice(2)}
+
+function go(page){stopScanner();document.querySelectorAll(".page").forEach(section=>section.classList.add("hidden"));document.getElementById(page).classList.remove("hidden");document.querySelectorAll("nav button").forEach(button=>button.classList.toggle("active",button.dataset.page===page));refreshPage(page)}
+document.querySelectorAll("nav button").forEach(button=>button.addEventListener("click",()=>go(button.dataset.page)));
+
+function applyRole(){document.getElementById("roleLabel").textContent=currentRole.toUpperCase();const admin=currentRole==="admin";document.getElementById("productFormCard").classList.toggle("hidden",!admin);document.querySelectorAll('nav button[data-page="settings"],nav button[data-page="reports"]').forEach(button=>button.classList.toggle("hidden",!admin))}
+function changeRole(){currentRole=document.getElementById("settingRole").value;localStorage.setItem("shopscan_role",currentRole);applyRole();notify("Interface role changed.")}
+
+document.getElementById("productForm").addEventListener("submit",async event=>{event.preventDefault();if(currentRole!=="admin")return notify("Administrator access required.");const name=document.getElementById("pName").value.trim(),barcode=document.getElementById("pBarcode").value.trim(),products=await getProducts();if(barcode&&products.some(p=>p.barcode===barcode))return notify("This barcode already exists.");const product={id:newId(),name,barcode,category:document.getElementById("pCategory").value.trim()||"General",purchase:Number(document.getElementById("pPurchase").value||0),price:Number(document.getElementById("pPrice").value),quantity:Number(document.getElementById("pQuantity").value),minimum:Number(document.getElementById("pMinimum").value||5),createdAt:new Date().toISOString()};await dbPut("products",product);event.target.reset();document.getElementById("pQuantity").value=0;document.getElementById("pPurchase").value=0;document.getElementById("pMinimum").value=5;notify("Product saved successfully.");await refreshPage("products");await refreshDashboard()});
+async function renderProducts(){const products=await getProducts(),search=document.getElementById("productSearch").value.toLowerCase(),list=products.filter(p=>(p.name||"").toLowerCase().includes(search)||(p.barcode||"").includes(search)),container=document.getElementById("productList");if(!list.length){container.innerHTML='<div class="empty">No products found.</div>';return}container.innerHTML=list.map(p=>`<div class="product"><div><strong>${escapeHTML(p.name)}</strong><small>Barcode: ${escapeHTML(p.barcode||"None")}</small><small>${escapeHTML(p.category)}</small><small>Stock: ${p.quantity}</small></div><div><strong>${money(p.price)}</strong><small>Cost: ${money(p.purchase)}</small><div class="actions"><button onclick="adjustStock('${p.id}',1)">+ Stock</button><button onclick="editProduct('${p.id}')">Edit</button><button class="danger" onclick="deleteProduct('${p.id}')">Delete</button></div></div></div>`).join("")}
+async function editProduct(id){if(currentRole!=="admin")return notify("Admin access required.");const p=(await getProducts()).find(item=>item.id===id);if(!p)return;const name=prompt("Product name:",p.name);if(name===null)return;const price=prompt("Selling price:",p.price);if(price===null)return;const quantity=prompt("Available quantity:",p.quantity);if(quantity===null)return;if(!name.trim()||Number(price)<=0||Number(quantity)<0)return notify("Invalid product information.");p.name=name.trim();p.price=Number(price);p.quantity=Number(quantity);p.updatedAt=new Date().toISOString();await dbPut("products",p);notify("Product updated.");await refreshPage("products")}
+async function adjustStock(id,amount){if(currentRole!=="admin")return notify("Admin access required.");const p=(await getProducts()).find(item=>item.id===id);if(!p)return;const quantity=Number(prompt("Quantity to add:",amount));if(!Number.isFinite(quantity)||quantity<=0)return;p.quantity+=quantity;await dbPut("products",p);notify("Stock updated.");await refreshPage("products");await refreshDashboard()}
+async function deleteProduct(id){if(currentRole!=="admin")return notify("Admin access required.");if(!confirm("Delete this product?"))return;await dbDelete("products",id);notify("Product deleted.");await refreshPage("products");await refreshDashboard()}
+document.getElementById("productSearch").addEventListener("input",renderProducts);
+
+async function addBarcode(){const code=document.getElementById("barcodeInput").value.trim();if(!code)return;const p=(await getProducts()).find(item=>item.barcode===code);if(!p)return notify("Product not found.");await addToCart(p);document.getElementById("barcodeInput").value=""}
+async function addToCart(product){const current=(await getProducts()).find(p=>p.id===product.id);if(!current||current.quantity<=0)return notify("Product is out of stock.");const existing=cart.find(p=>p.id===product.id);if(existing){if(existing.quantity+1>current.quantity)return notify("Not enough stock.");existing.quantity++}else cart.push({...product,quantity:1});renderCart()}
+async function updateCart(id,change){const item=cart.find(p=>p.id===id);if(!item)return;if(change<0&&item.quantity===1)cart=cart.filter(p=>p.id!==id);else{const p=(await getProducts()).find(x=>x.id===id);if(change>0&&(!p||item.quantity+1>p.quantity))return notify("Not enough stock.");item.quantity+=change}renderCart()}
+function removeCartItem(id){cart=cart.filter(p=>p.id!==id);renderCart()}
+function cartTotal(){return cart.reduce((sum,item)=>sum+item.price*item.quantity,0)}
+function renderCart(){const container=document.getElementById("cartList");if(!cart.length)container.innerHTML='<div class="empty">Your cart is empty.</div>';else container.innerHTML=cart.map(item=>`<div class="cart-row"><div><strong>${escapeHTML(item.name)}</strong><small>${money(item.price)}</small></div><button onclick="updateCart('${item.id}',-1)">−</button><strong>${item.quantity}</strong><button onclick="updateCart('${item.id}',1)">+</button><button class="danger remove-cart" onclick="removeCartItem('${item.id}')">×</button></div>`).join("");document.getElementById("cartTotal").textContent=money(cartTotal());calculateChange()}
+function calculateChange(){const paid=Number(document.getElementById("amountPaid").value||0);document.getElementById("changeAmount").textContent=money(Math.max(0,paid-cartTotal()))}
+document.getElementById("amountPaid").addEventListener("input",calculateChange);
+async function completeSale(){if(!cart.length)return notify("Cart is empty.");const total=cartTotal(),paid=Number(document.getElementById("amountPaid").value);if(!Number.isFinite(paid)||paid<total)return notify("Insufficient payment.");const products=await getProducts();for(const item of cart){const p=products.find(product=>product.id===item.id);if(!p||p.quantity<item.quantity)return notify("Insufficient stock: "+item.name)}const sale={id:newId(),receipt:"SS-"+Date.now(),total,paid,change:paid-total,createdAt:new Date().toISOString(),items:cart.map(item=>({id:item.id,name:item.name,quantity:item.quantity,price:item.price,purchase:item.purchase,subtotal:item.price*item.quantity}))};const tx=database.transaction(["products","sales"],"readwrite"),productStore=tx.objectStore("products");for(const item of sale.items){const p=products.find(product=>product.id===item.id);p.quantity-=item.quantity;productStore.put(p)}tx.objectStore("sales").add(sale);tx.oncomplete=()=>{cart=[];document.getElementById("amountPaid").value="";renderCart();renderReceipt(sale);notify("Sale completed successfully!");refreshDashboard();renderHistory()};tx.onerror=()=>notify("Transaction failed. No sale was completed.")}
+
+function renderReceipt(sale){const container=document.getElementById("receipt");container.innerHTML=`<div class="receipt"><h2>${escapeHTML(shopName)}</h2><p style="text-align:center">SALES RECEIPT</p><hr><p>Receipt: ${escapeHTML(sale.receipt)}</p><p>Date: ${new Date(sale.createdAt).toLocaleString()}</p><hr>${sale.items.map(item=>`<div class="receipt-line"><span>${escapeHTML(item.name)} x${item.quantity}</span><span>${money(item.subtotal)}</span></div>`).join("")}<hr><div class="receipt-line"><strong>Total</strong><strong>${money(sale.total)}</strong></div><div class="receipt-line"><span>Paid</span><span>${money(sale.paid)}</span></div><div class="receipt-line"><span>Change</span><span>${money(sale.change)}</span></div><hr><p style="text-align:center">Thank you for shopping with us!</p><button onclick="window.print()">Print Receipt</button><button onclick="closeReceipt()">Close</button></div>`;container.classList.remove("hidden")}
+function closeReceipt(){document.getElementById("receipt").classList.add("hidden")}
+async function startScanner(){if(!("BarcodeDetector"in window))return notify("Camera barcode scanning is not supported by this browser. Use manual barcode input or a USB scanner.");try{const video=document.getElementById("scanner");scannerStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}}});video.srcObject=scannerStream;video.classList.remove("hidden");const detector=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e","code_128","qr_code"]});const scan=async()=>{if(!scannerStream)return;try{const codes=await detector.detect(video);if(codes.length){document.getElementById("barcodeInput").value=codes[0].rawValue;await addBarcode();stopScanner();return}}catch(error){}if(scannerStream)requestAnimationFrame(scan)};video.onloadedmetadata=scan}catch(error){notify("Camera permission denied or unavailable.")}}
+function stopScanner(){if(scannerStream){scannerStream.getTracks().forEach(track=>track.stop());scannerStream=null}const video=document.getElementById("scanner");if(video){video.srcObject=null;video.classList.add("hidden")}}
+
+async function renderHistory(){const sales=await getSales(),search=document.getElementById("historySearch").value.toLowerCase(),filtered=sales.filter(s=>(s.receipt||"").toLowerCase().includes(search)).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)),container=document.getElementById("salesHistory");if(!filtered.length){container.innerHTML='<div class="empty">No sales found.</div>';return}container.innerHTML=filtered.map(s=>`<div class="card"><div class="row"><strong>${escapeHTML(s.receipt)}</strong><strong>${money(s.total)}</strong></div><small>${new Date(s.createdAt).toLocaleString()}</small><p>${s.items.length} product types</p><button onclick="showSavedReceipt('${s.id}')">View Receipt</button></div>`).join("")}
+async function showSavedReceipt(id){const sale=(await getSales()).find(s=>s.id===id);if(sale)renderReceipt(sale)}
+document.getElementById("historySearch").addEventListener("input",renderHistory);
 
 async function refreshDashboard(){
-  const products=await getProducts();
-  const sales=await getSales();
-
-  const todaySales=sales.filter(s=>
-    new Date(s.createdAt).toDateString()===today()
-  );
-
-  document.getElementById("productCount").textContent=products.length;
-  document.getElementById("saleCount").textContent=sales.length;
-
-  document.getElementById("todayRevenue").textContent=
-    money(todaySales.reduce((sum,s)=>sum+s.total,0));
-
-  document.getElementById("lowStock").textContent=
-    products.filter(p=>p.quantity<=p.minimum).length;
-
-  document.getElementById("recentSales").innerHTML=
-    sales.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt))
-    .slice(0,5).map(s=>`
-      <div class="product">
-        <div>
-          <strong>${escapeHTML(s.receipt)}</strong>
-          <small>${new Date(s.createdAt).toLocaleString()}</small>
-        </div>
-        <strong>${money(s.total)}</strong>
-      </div>
-    `).join("")||'<div class="empty">No transactions yet.</div>';
-
-  document.getElementById("stockAlerts").innerHTML=
-    products.filter(p=>p.quantity<=p.minimum)
-    .map(p=>`
-      <div class="product">
-        <strong>${escapeHTML(p.name)}</strong>
-        <span style="color:var(--red)">Stock: ${p.quantity}</span>
-      </div>
-    `).join("")||'<div class="empty">All products have sufficient stock.</div>';
+ const products=await getProducts(),sales=await getSales(),todaySales=sales.filter(s=>new Date(s.createdAt).toDateString()===today());
+ const income=todaySales.reduce((sum,s)=>sum+Number(s.total||0),0);
+ document.getElementById("productCount").textContent=products.length;document.getElementById("saleCount").textContent=sales.length;
+ document.getElementById("todayRevenue").textContent=money(income);document.getElementById("lowStock").textContent=products.filter(p=>p.quantity<=p.minimum).length;
+ updateIncomeProgress(income);
+ document.getElementById("recentSales").innerHTML=sales.slice().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,5).map(s=>`<div class="product"><div><strong>${escapeHTML(s.receipt)}</strong><small>${new Date(s.createdAt).toLocaleString()}</small></div><strong>${money(s.total)}</strong></div>`).join("")||'<div class="empty">No transactions yet.</div>';
+ document.getElementById("stockAlerts").innerHTML=products.filter(p=>p.quantity<=p.minimum).map(p=>`<div class="product"><strong>${escapeHTML(p.name)}</strong><span style="color:var(--red)">Stock: ${p.quantity}</span></div>`).join("")||'<div class="empty">All products have sufficient stock.</div>';
 }
+function updateIncomeProgress(income){const target=Math.max(1,Number(dailyTarget)||100000),percent=Math.min(100,(income/target)*100),bar=document.getElementById("dailyIncomeBar"),reached=income>=target;document.getElementById("dailyIncomeAmount").textContent=money(income);document.getElementById("dailyIncomePercent").textContent=Math.floor(percent)+"% "+t("percent");document.getElementById("dailyTargetLabel").textContent=t("target")+": "+money(target);bar.style.width=percent+"%";bar.classList.toggle("reached",reached);document.getElementById("targetReachedMessage").classList.toggle("hidden",!reached)}
+async function renderReports(){const sales=await getSales();let revenue=0,profit=0,quantity=0;const best={};sales.forEach(s=>{revenue+=s.total;s.items.forEach(item=>{quantity+=item.quantity;profit+=(item.price-item.purchase)*item.quantity;best[item.name]=(best[item.name]||0)+item.quantity})});document.getElementById("reportRevenue").textContent=money(revenue);document.getElementById("reportProfit").textContent=money(profit);document.getElementById("itemsSold").textContent=quantity;document.getElementById("reportTransactions").textContent=sales.length;document.getElementById("bestSellers").innerHTML=Object.entries(best).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([name,count])=>`<div class="product"><strong>${escapeHTML(name)}</strong><strong>${count} sold</strong></div>`).join("")||'<div class="empty">No sales data.</div>'}
+async function exportData(){const sales=await getSales();let csv="Receipt,Date,Product,Quantity,Price,Subtotal\n";sales.forEach(s=>s.items.forEach(item=>{const fields=[s.receipt,s.createdAt,item.name,item.quantity,item.price,item.subtotal];csv+=fields.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")+"\n"}));downloadFile(csv,"shopscan-sales.csv","text/csv")}
+function downloadFile(content,name,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 
-/* ===================================
-   REPORTS
-=================================== */
+async function readMainSettings(){return new Promise((resolve,reject)=>{const request=storeData("settings").get("main");request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)})}
+async function saveSettings(){currency=document.getElementById("settingCurrency").value;await persistSettings();notify("Settings saved.");await refreshDashboard()}
+async function persistSettings(){const old=await readMainSettings()||{};await dbPut("settings",{...old,id:"main",shopName,currency,dailyTarget,language,theme})}
+async function saveShopName(){const value=document.getElementById("settingShopName").value.trim();if(!value)return notify("Enter a shop name.");shopName=value;await persistSettings();renderShopName();document.getElementById("shopNameEditor").classList.add("hidden");notify("Shop name saved.")}
+function editShopName(){document.getElementById("settingShopName").value=shopName;document.getElementById("shopNameEditor").classList.remove("hidden");go("settings");document.getElementById("settingShopName").focus()}
+function renderShopName(){const el=document.getElementById("shopName");el.textContent=shopName;el.classList.remove("hidden")}
+async function saveDailyTarget(){const value=Number(document.getElementById("dailyTargetInput").value);if(!Number.isFinite(value)||value<=0)return notify("Enter a daily target greater than zero.");dailyTarget=value;await persistSettings();await refreshDashboard();notify("Daily income target saved.")}
+async function loadSettings(){const settings=await readMainSettings();if(settings){shopName=settings.shopName||"My Shop";currency=settings.currency||"SSP";dailyTarget=Number(settings.dailyTarget)||100000;language=settings.language||"en";theme=settings.theme||"light"}document.getElementById("settingShopName").value=shopName;document.getElementById("settingCurrency").value=currency;document.getElementById("dailyTargetInput").value=dailyTarget;document.getElementById("languageSelect").value=language;document.getElementById("themeSelect").value=theme;renderShopName();document.getElementById("shopNameEditor").classList.add("hidden");setTheme(theme)}
+async function exportBackup(){const data={products:await getProducts(),sales:await getSales(),settings:{shopName,currency,dailyTarget,language,theme}};downloadFile(JSON.stringify(data,null,2),"shopscan-backup.json","application/json")}
+async function restoreBackup(){const file=document.getElementById("backupFile").files[0];if(!file)return notify("Choose a backup file first.");try{const data=JSON.parse(await file.text());if(!Array.isArray(data.products)||!Array.isArray(data.sales))throw new Error("Invalid backup.");const tx=database.transaction(["products","sales","settings"],"readwrite"),products=tx.objectStore("products"),sales=tx.objectStore("sales");products.clear();sales.clear();data.products.forEach(p=>products.put(p));data.sales.forEach(s=>sales.put(s));if(data.settings)tx.objectStore("settings").put({id:"main",...data.settings});tx.oncomplete=async()=>{await loadSettings();applyTranslations();await refreshDashboard();notify("Backup restored successfully.")};tx.onerror=()=>notify("Backup restoration failed.")}catch(error){notify("Invalid backup file.")}}
 
-async function renderReports(){
-  const sales=await getSales();
-  let revenue=0;
-  let profit=0;
-  let quantity=0;
-  const best={};
+async function renderSaleProducts(){const products=await getProducts(),search=document.getElementById("saleSearch").value.toLowerCase(),filtered=products.filter(p=>(p.name||"").toLowerCase().includes(search)||(p.barcode||"").includes(search));document.getElementById("saleProductList").innerHTML=filtered.map(p=>`<div class="product"><div><strong>${escapeHTML(p.name)}</strong><small>Stock: ${p.quantity}</small></div><strong>${money(p.price)}</strong><button ${p.quantity<=0?"disabled":""} onclick="addProductToCart('${p.id}')">Add</button></div>`).join("")||'<div class="empty">No matching products.</div>'}
+async function addProductToCart(id){const product=(await getProducts()).find(p=>p.id===id);if(product)await addToCart(product)}
+document.getElementById("saleSearch").addEventListener("input",renderSaleProducts);
+async function refreshPage(page){if(page==="dashboard")await refreshDashboard();if(page==="products")await renderProducts();if(page==="sell")await renderSaleProducts();if(page==="history")await renderHistory();if(page==="reports")await renderReports()}
+function updateNetwork(){const online=navigator.onLine,status=document.getElementById("networkStatus");status.textContent=online?"● ONLINE":"● OFFLINE";status.classList.toggle("offline",!online);document.getElementById("footerStatus").textContent=online?"Local database ready":"Working offline"}
+window.addEventListener("online",updateNetwork);window.addEventListener("offline",updateNetwork);
 
-  sales.forEach(s=>{
-    revenue+=s.total;
-
-    s.items.forEach(item=>{
-      quantity+=item.quantity;
-      profit+=(item.price-item.purchase)*item.quantity;
-      best[item.name]=(best[item.name]||0)+item.quantity;
-    });
-  });
-
-  document.getElementById("reportRevenue").textContent=money(revenue);
-  document.getElementById("reportProfit").textContent=money(profit);
-  document.getElementById("itemsSold").textContent=quantity;
-  document.getElementById("reportTransactions").textContent=sales.length;
-
-  document.getElementById("bestSellers").innerHTML=
-    Object.entries(best)
-    .sort((a,b)=>b[1]-a[1])
-    .slice(0,10)
-    .map(([name,count])=>`
-      <div class="product">
-        <strong>${escapeHTML(name)}</strong>
-        <strong>${count} sold</strong>
-      </div>
-    `).join("")||'<div class="empty">No sales data.</div>';
+/* Supabase authentication: Google OAuth, email OTP, password sign-in and recovery */
+function authMessage(message){document.getElementById("authStatus").textContent=message}
+function showAuth(){if(offlineMode)return;document.getElementById("authScreen").classList.remove("hidden")}
+function hideAuth(){document.getElementById("authScreen").classList.add("hidden")}
+function continueOffline(){offlineMode=true;hideAuth();notify("Offline mode enabled. Data stays on this device.")}
+async function signInGoogle(){if(!supabaseClient)return authMessage("Supabase client failed to load. Check your internet connection.");try{authMessage("Opening Google sign-in…");const {error}=await supabaseClient.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.href}});if(error)throw error}catch(error){authMessage(error.message||"Google sign-in failed.")}}
+async function sendEmailCode(){if(!supabaseClient)return authMessage("Supabase client unavailable.");const email=document.getElementById("authEmail").value.trim();if(!email)return authMessage("Enter your email address.");try{const {error}=await supabaseClient.auth.signInWithOtp({email,options:{shouldCreateUser:true}});if(error)throw error;authMode="otp";document.getElementById("otpWrap").classList.remove("hidden");document.getElementById("authMainButton").textContent="Verify 6-digit code";document.getElementById("authMainButton").onclick=verifyEmailCode;authMessage("A 6-digit code has been sent to "+email+". Check your inbox.")}catch(error){authMessage(error.message||"Could not send the email code.")}}
+async function verifyEmailCode(){const email=document.getElementById("authEmail").value.trim(),token=document.getElementById("authOtp").value.trim();if(!/^\d{6}$/.test(token))return authMessage("Enter the 6-digit code.");try{const {data,error}=await supabaseClient.auth.verifyOtp({email,token,type:"email"});if(error)throw error;authUser=data.user;offlineMode=false;hideAuth();updateAccountLabel();notify("Signed in successfully.")}catch(error){authMessage(error.message||"Code verification failed.")}}
+function showPasswordLogin(){authMode="password";document.getElementById("passwordWrap").classList.remove("hidden");document.getElementById("otpWrap").classList.add("hidden");document.getElementById("authMainButton").textContent="Sign in";document.getElementById("authMainButton").onclick=passwordLogin;document.getElementById("passwordLoginButton").classList.add("hidden");authMessage("Enter your email and password.")}
+async function passwordLogin(){const email=document.getElementById("authEmail").value.trim(),password=document.getElementById("authPassword").value;if(!email||!password)return authMessage("Enter your email and password.");try{const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)throw error;authUser=data.user;offlineMode=false;hideAuth();updateAccountLabel();notify("Signed in successfully.")}catch(error){authMessage(error.message||"Sign-in failed.")}}
+async function startForgotPassword(){
+ const email=document.getElementById("authEmail").value.trim();
+ if(!email)return authMessage("Enter your email first.");
+ if(!supabaseClient)return authMessage("Supabase client unavailable.");
+ try{
+  const {error}=await supabaseClient.auth.resetPasswordForEmail(email);
+  if(error)throw error;
+  authMode="recovery";
+  document.getElementById("otpWrap").classList.remove("hidden");
+  document.getElementById("newPasswordWrap").classList.remove("hidden");
+  document.getElementById("passwordWrap").classList.add("hidden");
+  document.getElementById("authMainButton").textContent="Verify code and reset password";
+  document.getElementById("authMainButton").onclick=verifyRecoveryCode;
+  authMessage("A password recovery email has been sent. Enter its 6-digit recovery code and choose a new password. Your Supabase recovery email template must contain {{ .Token }}.");
+ }catch(error){authMessage(error.message||"Could not send password recovery email.")}
 }
-
-async function exportData(){
-  const sales=await getSales();
-
-  let csv="Receipt,Date,Product,Quantity,Price,Subtotal\n";
-
-  sales.forEach(s=>{
-    s.items.forEach(item=>{
-      const fields=[
-        s.receipt,
-        s.createdAt,
-        item.name,
-        item.quantity,
-        item.price,
-        item.subtotal
-      ];
-
-      csv+=fields.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")+"\n";
-    });
-  });
-
-  downloadFile(csv,"shopscan-sales.csv","text/csv");
+async function verifyRecoveryCode(){
+ const email=document.getElementById("authEmail").value.trim();
+ const token=document.getElementById("authOtp").value.trim();
+ const password=document.getElementById("newPassword").value;
+ if(!/^\\d{6}$/.test(token))return authMessage("Enter the 6-digit recovery code.");
+ if(!password||password.length<6)return authMessage("Choose a password with at least 6 characters.");
+ try{
+  const {error:verifyError}=await supabaseClient.auth.verifyOtp({email,token,type:"recovery"});
+  if(verifyError)throw verifyError;
+  const {data,error}=await supabaseClient.auth.updateUser({password});
+  if(error)throw error;
+  authUser=data.user;offlineMode=false;hideAuth();updateAccountLabel();
+  notify("Password updated successfully.");
+ }catch(error){authMessage(error.message||"Password recovery failed. Check the code and try again.")}
 }
+async function logoutUser(){if(supabaseClient){try{await supabaseClient.auth.signOut()}catch(e){}}authUser=null;offlineMode=false;document.getElementById("accountEmail").textContent="Not signed in to Supabase";showAuth()}
+function updateAccountLabel(){document.getElementById("accountEmail").textContent=authUser?.email||"Signed in with Google or email"}
+async function initAuth(){if(!supabaseClient){authMessage("Supabase library unavailable. You can continue offline.");showAuth();return}try{const {data}=await supabaseClient.auth.getSession();authUser=data.session?.user||null;if(authUser){updateAccountLabel();hideAuth()}else showAuth();supabaseClient.auth.onAuthStateChange((event,session)=>{authUser=session?.user||null;if(authUser){offlineMode=false;updateAccountLabel();hideAuth()}else if(event==="SIGNED_OUT"&&!offlineMode)showAuth()})}catch(e){showAuth()}}
 
-function downloadFile(content,name,type){
-  const blob=new Blob([content],{type});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement("a");
-  a.href=url;
-  a.download=name;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
-/* ===================================
-   SETTINGS
-=================================== */
-
-async function saveSettings(){
-  shopName=document.getElementById("settingShopName").value.trim()||"My Shop";
-  currency=document.getElementById("settingCurrency").value;
-
-  await dbPut("settings",{
-    id:"main",
-    shopName,
-    currency
-  });
-
-  document.getElementById("shopName").textContent=shopName;
-
-  notify("Settings saved.");
-  refreshDashboard();
-}
-
-async function loadSettings(){
-  const settings=await new Promise((resolve,reject)=>{
-    const request=storeData("settings").get("main");
-    request.onsuccess=()=>resolve(request.result);
-    request.onerror=()=>reject(request.error);
-  });
-
-  if(settings){
-    shopName=settings.shopName||"My Shop";
-    currency=settings.currency||"SSP";
-  }
-
-  document.getElementById("settingShopName").value=shopName;
-  document.getElementById("settingCurrency").value=currency;
-  document.getElementById("shopName").textContent=shopName;
-}
-
-async function exportBackup(){
-  const data={
-    products:await getProducts(),
-    sales:await getSales(),
-    settings:{
-      shopName,
-      currency
-    }
-  };
-
-  downloadFile(
-    JSON.stringify(data,null,2),
-    "shopscan-backup.json",
-    "application/json"
-  );
-}
-
-async function restoreBackup(){
-  const file=document.getElementById("backupFile").files[0];
-  if(!file)return notify("Choose a backup file first.");
-
-  try{
-    const data=JSON.parse(await file.text());
-
-    if(!Array.isArray(data.products)||!Array.isArray(data.sales)){
-      throw new Error("Invalid backup.");
-    }
-
-    const tx=database.transaction(
-      ["products","sales","settings"],"readwrite"
-    );
-
-    const products=tx.objectStore("products");
-    const sales=tx.objectStore("sales");
-
-    products.clear();
-    sales.clear();
-
-    data.products.forEach(p=>products.put(p));
-    data.sales.forEach(s=>sales.put(s));
-
-    if(data.settings){
-      tx.objectStore("settings").put({
-        id:"main",
-        ...data.settings
-      });
-    }
-
-    tx.oncomplete=async()=>{
-      await loadSettings();
-      await refreshDashboard();
-      notify("Backup restored successfully.");
-    };
-
-    tx.onerror=()=>notify("Backup restoration failed.");
-
-  }catch(error){
-    notify("Invalid backup file.");
-  }
-}
-
-/* ===================================
-   PAGE REFRESH
-=================================== */
-
-async function refreshPage(page){
-  if(page==="dashboard")await refreshDashboard();
-  if(page==="products")await renderProducts();
-  if(page==="sell")await renderSaleProducts();
-  if(page==="history")await renderHistory();
-  if(page==="reports")await renderReports();
-}
-
-async function renderSaleProducts(){
-  const products=await getProducts();
-  const search=document.getElementById("saleSearch").value.toLowerCase();
-
-  const filtered=products.filter(p=>
-    p.name.toLowerCase().includes(search)||
-    (p.barcode||"").includes(search)
-  );
-
-  document.getElementById("saleProductList").innerHTML=
-    filtered.map(p=>`
-      <div class="product">
-        <div>
-          <strong>${escapeHTML(p.name)}</strong>
-          <small>Stock: ${p.quantity}</small>
-        </div>
-        <strong>${money(p.price)}</strong>
-        <button ${p.quantity<=0?"disabled":""}
-          onclick="addProductToCart('${p.id}')">Add</button>
-      </div>
-    `).join("")||'<div class="empty">No matching products.</div>';
-}
-
-async function addProductToCart(id){
-  const products=await getProducts();
-  const product=products.find(p=>p.id===id);
-  if(product)await addToCart(product);
-}
-
-document.getElementById("saleSearch")
-.addEventListener("input",renderSaleProducts);
-
-/* ===================================
-   INTERNET STATUS
-=================================== */
-
-function updateNetwork(){
-  const online=navigator.onLine;
-  const status=document.getElementById("networkStatus");
-
-  status.textContent=online?"● ONLINE":"● OFFLINE";
-  status.classList.toggle("offline",!online);
-
-  document.getElementById("footerStatus").textContent=
-    online?"Local database ready":"Working offline";
-}
-
-window.addEventListener("online",updateNetwork);
-window.addEventListener("offline",updateNetwork);
-
-/* ===================================
-   START APPLICATION
-=================================== */
-
-async function startApp(){
-  try{
-    await openDatabase();
-    await loadSettings();
-
-    currentRole=localStorage.getItem("shopscan_role")||"admin";
-
-    document.getElementById("settingRole").value=currentRole;
-
-    applyRole();
-    updateNetwork();
-
-    await refreshDashboard();
-    renderCart();
-
-    if(navigator.storage?.persist){
-      navigator.storage.persist().catch(()=>{});
-    }
-
-    if(navigator.storage?.estimate){
-      const estimate=await navigator.storage.estimate();
-
-      document.getElementById("storageInfo").textContent=
-        "Local storage used: "+
-        Math.round((estimate.usage||0)/1024/1024)+" MB";
-    }
-
-  }catch(error){
-    console.error(error);
-    document.body.innerHTML=
-      "<h2>ShopScan database could not start.</h2><p>Please use a modern browser with IndexedDB enabled.</p>";
-  }
-}
-
+async function startApp(){try{await openDatabase();await loadSettings();currentRole=localStorage.getItem("shopscan_role")||"admin";document.getElementById("settingRole").value=currentRole;applyRole();updateNetwork();applyTranslations();await refreshDashboard();renderCart();if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});if(navigator.storage?.estimate){const estimate=await navigator.storage.estimate();document.getElementById("storageInfo").textContent="Local storage used: "+Math.round((estimate.usage||0)/1024/1024)+" MB"}await initAuth();}catch(error){console.error(error);document.body.innerHTML="<h2>ShopScan database could not start.</h2><p>Please use a modern browser with IndexedDB enabled.</p>"}}
 startApp();
-
+/* Refresh daily figures when the calendar day changes and after returning to the app. */
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshDashboard().catch(console.error)});
+setInterval(()=>{const now=new Date();if(now.getHours()===0&&now.getMinutes()===0)refreshDashboard().catch(console.error)},60000);
 </script>
 </body>
-</html>
-
+                                                                      </html>
