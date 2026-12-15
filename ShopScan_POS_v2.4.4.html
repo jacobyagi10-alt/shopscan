@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#137b52">
+<title>ShopScan POS</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+ --green:#137b52;--dark:#104b35;--light:#eaf5ef;--bg:#f4f7f5;--white:#fff;
+ --text:#20352b;--muted:#78877e;--border:#e2eae5;--red:#d94343;--gold:#e6b94f;
+ --shadow:0 8px 26px rgba(16,75,53,.07);--radius:18px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--text);transition:background .2s,color .2s}
+body.dark{--bg:#101815;--white:#19231e;--text:#e8f1eb;--muted:#a1b1a7;--border:#2b3b32;--light:#20372b;--shadow:0 8px 26px rgba(0,0,0,.2)}
+button,input,select{font:inherit}
+button{cursor:pointer;border:0;border-radius:11px;padding:11px 15px;font-weight:700;background:var(--light);color:var(--dark);transition:transform .15s,filter .15s}
+body.dark button{color:#d9f2e3}
+button:hover{filter:brightness(.97);transform:translateY(-1px)}
+button:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.primary{background:var(--green);color:white!important}.danger{background:#ffeded;color:var(--red)!important}.gold{background:var(--gold);color:#26351e!important}
+input,select{width:100%;padding:13px;margin:7px 0 13px;border:1px solid var(--border);border-radius:11px;outline-color:var(--green);background:var(--white);color:var(--text)}
+label{display:block;font-size:13px;font-weight:750}
+header{background:linear-gradient(115deg,var(--dark),#176b49);color:white;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:var(--shadow)}
+header h2{margin:0;font-size:21px;letter-spacing:.2px}header small{color:#c9e6d6}
+.header-shop{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.shop-edit{padding:6px 10px;background:#ffffff20;color:white;border:1px solid #ffffff35;font-size:12px}
+.status{font-size:12px;font-weight:bold;color:#a9ffcb}.status.offline{color:#ffdc8b}
+nav{display:flex;gap:7px;padding:10px;background:var(--white);overflow-x:auto;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5}
+nav button{white-space:nowrap;background:transparent;color:var(--muted)}nav button.active{background:var(--green);color:white}
+main{max-width:1100px;margin:auto;padding:20px 14px 100px}h1{font-size:25px;margin:8px 0 18px}h2{font-size:19px;margin:0 0 14px}
+.card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:14px;box-shadow:var(--shadow)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:17px 0}
+.stat strong{font-size:23px;display:block;margin-top:10px;overflow-wrap:anywhere}.stat span{color:var(--muted);font-size:13px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.product{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding:14px 0}.product:last-child{border-bottom:0}
+.product small{display:block;color:var(--muted);margin-top:5px}.product strong{overflow-wrap:anywhere}.actions{display:flex;gap:7px;flex-wrap:wrap}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.form-grid .full{grid-column:1/-1}
+.cart-row{display:grid;grid-template-columns:1fr auto auto auto auto;gap:9px;align-items:center;padding:13px 0;border-bottom:1px solid var(--border)}
+.cart-row small{display:block;color:var(--muted)}.total{font-size:25px;font-weight:bold;color:var(--green)}
+.message{padding:12px;border-radius:11px;background:var(--light);color:var(--dark);margin:12px 0;overflow-wrap:anywhere}
+.empty{text-align:center;padding:30px;color:var(--muted)}.hidden{display:none!important}
+footer{position:fixed;bottom:0;width:100%;background:var(--white);border-top:1px solid var(--border);padding:10px 15px;display:flex;justify-content:space-between;align-items:center;z-index:6;font-size:12px;color:var(--muted)}
+#scanner,#productScanner{display:block;width:min(100%,420px);height:170px;max-height:170px;object-fit:cover;background:#101713;border:2px solid rgba(19,123,82,.22);border-radius:16px;margin:12px auto;box-shadow:0 8px 24px rgba(16,75,53,.16)}
+.scanner-stage{width:100%;max-width:460px;margin:12px auto}.scanner-stage #scanner{width:100%;margin:0}.scanner-controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:10px;margin-top:8px;border:1px solid var(--border);border-radius:14px;background:var(--card)}.scanner-controls label{margin:0;white-space:nowrap}.scanner-controls input[type=range]{flex:1;min-width:100px;margin:0}.scanner-controls button{white-space:nowrap}.receipt{max-width:380px;margin:auto;background:white;color:#20352b;padding:20px;font-family:monospace}.receipt h2{text-align:center}.receipt-line{display:flex;justify-content:space-between;gap:10px;padding:6px 0}
+.income-card{background:linear-gradient(135deg,var(--white),var(--light));border:1px solid var(--border);position:relative;overflow:hidden}
+.income-title{font-weight:800;font-size:15px}.income-amount{font-size:clamp(28px,6vw,38px);font-weight:900;letter-spacing:-1px;margin:13px 0;color:var(--green);overflow-wrap:anywhere}
+.progress-track{height:15px;background:rgba(120,135,126,.2);border-radius:99px;overflow:hidden;margin:12px 0 9px}
+.progress-fill{height:100%;width:0;background:linear-gradient(90deg,#15965b,#35bd7b);border-radius:99px;transition:width .75s cubic-bezier(.2,.8,.2,1),background .3s}
+.progress-fill.reached{background:linear-gradient(90deg,#d5a52f,#f0ce69)}
+.income-meta{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px;flex-wrap:wrap}.target-reached{font-weight:850;color:#a77a13;margin-top:8px}
+.settings-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.settings-row>div{flex:1;min-width:180px}
+.auth-screen{position:fixed;inset:0;z-index:30;background:linear-gradient(135deg,#0d3928,#137b52);display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
+.auth-panel{background:white;color:#20352b;width:min(440px,100%);padding:25px;border-radius:22px;box-shadow:0 20px 70px #0004}
+.auth-panel h1{margin:0 0 8px}.auth-panel p{color:#718078;line-height:1.5}.auth-panel input{color:#20352b;background:white}
+.auth-divider{display:flex;align-items:center;gap:10px;color:#8a978f;font-size:12px;margin:12px 0}.auth-divider:before,.auth-divider:after{content:"";height:1px;background:#e3eae5;flex:1}
+.auth-note{font-size:12px;color:#78877e}.auth-actions{display:grid;gap:9px}.google-btn{background:#fff;border:1px solid #dfe6e1;color:#29372f!important}
+@media(max-width:540px){.form-grid{grid-template-columns:1fr}.form-grid .full{grid-column:auto}header h2{font-size:17px}.cart-row{grid-template-columns:1fr auto auto auto}.cart-row .remove-cart{grid-column:4}.income-card{padding:17px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{body *{visibility:hidden}#receipt,#receipt *{visibility:visible}#receipt{position:absolute;top:0;left:0;width:100%}}
+[dir="rtl"]{direction:rtl}[dir="rtl"] .row,[dir="rtl"] .product,[dir="rtl"] header,[dir="rtl"] footer{direction:rtl}
+
+/* ===== ShopScan POS Premium visual refresh (styles only; app logic preserved) ===== */
+:root{
+ --green:#11764f;--dark:#083d2a;--light:#edf6f0;--bg:#f3f6f3;--white:#ffffff;
+ --text:#172c22;--muted:#718078;--border:#e1e9e3;--red:#c83f45;--gold:#e5b94f;
+ --shadow:0 10px 30px rgba(8,61,42,.075);--radius:20px;
+}
+body{font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:.005em;background:radial-gradient(ellipse at 10% 0%,rgba(229,185,79,.075),transparent 35%),var(--bg)}
+header{background:linear-gradient(118deg,#073a28 0%,#0c5b3c 58%,#147a50 100%);padding:18px clamp(14px,3vw,28px);min-height:78px;box-shadow:0 8px 26px rgba(5,48,32,.18);border-bottom:1px solid rgba(229,185,79,.48)}
+header h2{font-size:clamp(18px,2.5vw,23px);font-weight:850;letter-spacing:.015em}
+header h2:before{content:"◈";display:inline-grid;place-items:center;width:32px;height:32px;margin-right:9px;border-radius:11px;background:linear-gradient(145deg,#f7d978,#d6a638);color:#17442e;font-size:18px;vertical-align:middle;box-shadow:0 3px 10px #0002}
+header small{letter-spacing:.02em}
+nav{padding:11px clamp(10px,2vw,22px);gap:8px;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-bottom:1px solid #dfe8e1;box-shadow:0 5px 16px rgba(16,55,36,.045)}
+nav button{border:1px solid transparent;border-radius:13px;padding:10px 15px;font-size:13px;font-weight:750;transition:all .18s ease}
+nav button:hover{background:#f2f7f3;border-color:#dce9df;transform:translateY(-1px)}
+nav button.active{background:linear-gradient(135deg,#0d6845,#168456);color:#fff;box-shadow:0 5px 13px rgba(17,118,79,.2);border-color:#19875a}
+main{max-width:1160px;padding:24px 16px 110px}
+h1{font-size:clamp(23px,3vw,29px);font-weight:850;letter-spacing:-.035em;color:var(--dark)}
+h2{font-size:18px;font-weight:820;letter-spacing:-.015em}
+.card{border:1px solid rgba(218,231,221,.95);border-radius:21px;padding:clamp(16px,2.3vw,22px);box-shadow:0 7px 24px rgba(18,65,42,.055);transition:box-shadow .2s,border-color .2s,transform .2s}
+.card:hover{box-shadow:0 11px 30px rgba(18,65,42,.085);border-color:#d2e3d7}
+.grid{gap:13px;margin:18px 0}
+.stat{position:relative;overflow:hidden;min-height:112px;background:linear-gradient(145deg,var(--white),#f7faf7)}
+.stat:after{content:"";position:absolute;width:76px;height:76px;border-radius:50%;right:-25px;top:-28px;background:linear-gradient(145deg,rgba(229,185,79,.17),rgba(17,118,79,.06))}
+.stat span{font-size:12px;font-weight:750;letter-spacing:.025em;text-transform:uppercase}
+.stat strong{font-size:clamp(22px,3vw,27px);font-weight:900;letter-spacing:-.035em;color:var(--dark);position:relative;z-index:1}
+.income-card{background:linear-gradient(125deg,#fff 0%,#f0f7f1 70%,#fff8e7 100%);border:1px solid #dce9df;box-shadow:0 12px 30px rgba(13,85,55,.075)}
+.income-card:after{content:"";position:absolute;right:-55px;top:-80px;width:210px;height:210px;border-radius:50%;border:24px solid rgba(229,185,79,.12);pointer-events:none}
+.income-amount{color:#0c6b45;font-weight:950;letter-spacing:-.045em}
+.progress-track{height:13px;background:#dfe9e1;border:1px solid #d6e2d9}
+.progress-fill{background:linear-gradient(90deg,#0c7049,#30ad70);box-shadow:0 1px 5px rgba(17,118,79,.2)}
+button{border-radius:13px;padding:11px 16px;font-weight:760;letter-spacing:.005em;box-shadow:0 2px 5px rgba(20,55,35,.035)}
+button.primary{background:linear-gradient(135deg,#0c6845,#168657);box-shadow:0 5px 12px rgba(17,118,79,.17)}
+button.primary:hover{filter:brightness(1.06);box-shadow:0 7px 16px rgba(17,118,79,.22)}
+button.gold{background:linear-gradient(135deg,#f1d47c,#d9a936)}
+input,select{border-radius:13px;border:1px solid #dce6de;padding:13px 14px;box-shadow:inset 0 1px 2px rgba(20,55,35,.025);transition:border-color .18s,box-shadow .18s}
+input:focus,select:focus{border-color:#4a9b72;box-shadow:0 0 0 3px rgba(17,118,79,.11);outline:none}
+label{font-size:12px;letter-spacing:.025em;color:var(--text)}
+.product{padding:15px 2px;border-bottom-color:#edf1ed}
+.product small{font-size:12px}
+.message{border:1px solid #d5e7da;border-radius:13px}
+#scanner,#productScanner{border:3px solid #fff;outline:1px solid #d4e6d9;border-radius:19px;box-shadow:0 9px 24px rgba(8,61,42,.16)}
+#saleProductList .product,#productList .product{gap:12px}
+.receipt{border:1px dashed #cbd8ce;border-radius:15px;box-shadow:0 8px 25px rgba(0,0,0,.07)}
+footer{background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-top:1px solid #e0e9e2;padding:12px 17px;box-shadow:0 -5px 18px rgba(16,55,36,.04)}
+.auth-screen{background:radial-gradient(circle at 15% 15%,rgba(229,185,79,.2),transparent 30%),linear-gradient(135deg,#062f21,#0d6845 65%,#168657)}
+.auth-panel{border:1px solid rgba(255,255,255,.55);border-radius:25px;box-shadow:0 24px 75px rgba(0,0,0,.24);padding:clamp(22px,5vw,32px)}
+.auth-panel h1{color:#0b4b32}
+.shop-edit{border-radius:10px}
+body.dark{--bg:#0d1712;--white:#15231b;--text:#e9f2eb;--muted:#a0b2a6;--border:#2b4033;--light:#20382b;--shadow:0 10px 30px rgba(0,0,0,.23)}
+body.dark h1,body.dark .stat strong{color:#e5f4e9}
+body.dark .stat{background:linear-gradient(145deg,#17271e,#1b3024)}
+body.dark .income-card{background:linear-gradient(125deg,#17271e,#1b3325 70%,#352e1b)}
+body.dark nav{background:rgba(21,35,27,.96);border-bottom-color:#2b4033}
+body.dark nav button:hover{background:#20382b;border-color:#35513f}
+body.dark input,body.dark select{border-color:#344a3b}
+body.dark footer{background:rgba(21,35,27,.96);border-top-color:#2b4033}
+@media(max-width:540px){
+ main{padding:17px 11px 105px}
+ header{padding:14px 13px;min-height:70px}
+ header h2:before{width:29px;height:29px;margin-right:7px}
+ nav{gap:6px;padding:9px 8px}
+ nav button{padding:9px 12px;font-size:12px;border-radius:11px}
+ .card{border-radius:18px;padding:16px;margin-bottom:12px}
+ .stat{min-height:100px}
+ .actions button{flex:0 0 auto}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+/* ===== End premium visual refresh ===== */
+/* Dark theme contrast overrides: keep every premium surface readable. */
+body.dark{background:radial-gradient(ellipse at 10% 0%,rgba(229,185,79,.045),transparent 35%),var(--bg);color:var(--text)}
+body.dark nav{background:rgba(21,35,27,.97);border-bottom-color:var(--border);box-shadow:0 5px 16px rgba(0,0,0,.2)}
+body.dark nav button{color:var(--muted)}body.dark nav button.active{color:#fff}
+body.dark .card,body.dark .stat,body.dark .income-card{background:var(--white);border-color:var(--border);color:var(--text);box-shadow:var(--shadow)}
+body.dark h1,body.dark h2,body.dark .stat strong{color:#e5f4e9}
+body.dark .card:hover{border-color:#42624d}
+body.dark .message{background:#20382b;color:#f0fff4;border:1px solid #42624d}
+body.dark input,body.dark select,body.dark textarea{background:#14221a;color:#f0f7f2;border-color:#405647;color-scheme:dark}
+body.dark input::placeholder{color:#a9b8ad;opacity:1}
+body.dark label,body.dark .product,body.dark .product strong,body.dark .cart-row{color:var(--text)}
+body.dark .product small,body.dark .muted,body.dark .income-meta{color:#b8c8bd}
+body.dark footer{background:rgba(21,35,27,.98);color:#d9e6dc;border-top-color:var(--border)}
+body.dark .danger{background:#492528;color:#ffd9dc!important}
+body.dark .receipt{background:#fff;color:#20352b}
+body.dark .auth-panel{background:#15231b;color:#e9f2eb;border-color:#344a3b}
+body.dark .auth-panel h1,body.dark .auth-panel p,body.dark .auth-note{color:#e9f2eb}
+#message{position:fixed;left:14px;right:14px;bottom:68px;z-index:700;box-shadow:0 8px 28px #0002;font-weight:700}
+
+
+.modal{position:fixed;inset:0;z-index:500;background:#071b12aa;display:flex;align-items:center;justify-content:center;padding:16px}.modal-panel{background:var(--white);color:var(--text);width:min(480px,100%);max-height:88vh;overflow:auto;border-radius:20px;padding:22px;box-shadow:0 20px 70px #0004}.modal-panel label{margin-top:10px}.modal-panel input{width:100%;margin:5px 0 8px}.modal-panel .actions{margin-top:14px}.modal.hidden{display:none}body{font-size:calc(16px * var(--text-scale,1))}#appearanceEditor.hidden{display:none}
+
+.receipt-modal{position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.68);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
+.receipt-modal.hidden{display:none!important}
+.receipt-modal-card{width:min(100%,520px);max-height:88vh;overflow:auto;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:18px;padding:14px;box-shadow:0 18px 55px rgba(0,0,0,.35)}
+.receipt-print-area .receipt{margin-top:12px}
+@media print{body *{visibility:hidden!important}.receipt-print-area,.receipt-print-area *{visibility:visible!important}.receipt-print-area{position:absolute!important;inset:0!important;width:100%!important;background:#fff!important}.receipt-print-area .receipt{margin:0 auto!important;box-shadow:none!important}}
+
+/* v2.4.2 New Sale workspace polish */
+.sale-find-card,.sale-cart-card{padding:clamp(17px,3vw,25px);border-radius:23px}
+.sale-section-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+.sale-section-heading h2{font-size:clamp(20px,3vw,24px);margin:4px 0 0;font-weight:850;letter-spacing:-.025em}
+.sale-kicker{font-size:10px;font-weight:850;letter-spacing:.14em;color:var(--muted)}
+.sale-step{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;background:var(--light);color:var(--green);font-size:13px;font-weight:900}
+.sale-field-label{font-size:12px;color:var(--muted);letter-spacing:.03em;margin:0 0 4px}
+.sale-barcode-input{height:58px;border-radius:15px;padding:0 17px;font-size:17px;margin:4px 0 14px;border-color:var(--border);box-shadow:inset 0 1px 2px #00000008}
+.sale-action-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:10px}
+.sale-action-grid button{min-height:52px;border-radius:14px;font-size:14px}
+.sale-action-grid button:last-child{grid-column:1/-1;min-height:44px}
+.sale-search-area{margin-top:13px}
+.sale-search-toggle{width:100%;min-height:50px;border:1px solid #dce9df;background:linear-gradient(135deg,#f1f8f3,#e7f2eb);border-radius:14px;text-align:left;padding:13px 16px;color:var(--dark)!important}
+.sale-search-row{display:flex;align-items:center;gap:8px}
+.sale-search-row input{margin:5px 0 10px;min-width:0;height:50px}
+.sale-hide-search{margin-top:-5px;white-space:nowrap}
+#saleProductList:empty{display:none}
+#saleProductList .product{background:var(--light);border:1px solid var(--border);border-radius:14px;padding:14px;margin-top:10px}
+#saleProductList .empty{padding:14px;border-radius:12px;background:var(--bg);margin-top:8px}
+.sale-total-line{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:17px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);font-size:17px}
+.sale-total-line strong:last-child{font-size:22px;color:var(--green)}
+.sale-payment-panel{padding:17px 0 5px}
+.sale-payment-panel input{height:54px;border-radius:14px;font-size:17px;margin:7px 0 14px}
+.sale-complete-button{width:100%;min-height:58px;margin-top:17px;border-radius:15px;font-size:17px;box-shadow:0 8px 18px rgba(17,118,79,.18)}
+.sale-complete-button:disabled{filter:grayscale(.2)}
+.sale-secure-note{text-align:center;color:var(--muted);font-size:11px;margin:12px 0 0}
+body.dark .sale-search-toggle{background:#20372b;border-color:#355443;color:#d9f2e3!important}
+@media(max-width:540px){.sale-find-card,.sale-cart-card{padding:17px}.sale-action-grid{grid-template-columns:1fr 1fr}.sale-action-grid button{font-size:13px;padding:11px 8px}.sale-total-line strong:last-child{font-size:20px}}
+#discountValue{flex:1;min-width:0}.sale-payment-panel .settings-row{display:flex;gap:8px;margin:8px 0 12px}.sale-payment-panel .settings-row select{width:auto}
+</style>
+</head>
+<body>
+
+<div id="authScreen" class="auth-screen hidden">
+ <div class="auth-panel">
+  <div style="font-size:34px">🟢</div>
+  <h1>ShopScan POS</h1>
+  <p id="authIntro">Sign in to your shop account. You can also continue offline on this device.</p>
+  <div class="auth-actions">
+   <button class="google-btn" onclick="signInGoogle()">🌐 Continue with Google</button><p class="auth-note">Google will securely ask for your Google account and password on its own sign-in page. ShopScan never asks you to type or share your Google password inside this app.</p>
+   <div class="auth-divider">OR USE EMAIL</div>
+   <label for="authEmail">Email address</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com">
+   <div id="passwordWrap" class="hidden"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Your password"></div>
+   <div id="otpWrap" class="hidden"><label for="authOtp">6-digit verification code</label><input id="authOtp" inputmode="numeric" maxlength="6" placeholder="123456"></div>
+   <div id="newPasswordWrap" class="hidden"><label for="newPassword">New password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="6" placeholder="At least 6 characters"></div>
+   <button class="primary" id="authMainButton" onclick="sendEmailCode()">Send 6-digit code</button>
+   <div class="actions"><button type="button" onclick="showPasswordLogin()" id="passwordLoginButton">Sign in with password</button><button type="button" onclick="showSignUp()" id="signUpButton">Create account</button></div>
+   <button onclick="startForgotPassword()" id="forgotButton">Forgot password?</button>
+   <button onclick="continueOffline()">Continue offline</button>
+  </div>
+  <p class="auth-note" id="authStatus">Email codes and Google sign-in require the Supabase settings configured by the owner.</p>
+ </div>
+</div>
+
+<header>
+ <div>
+  <h2>🟢 ShopScan POS</h2>
+  <div class="header-shop"><small id="shopName" class="hidden"></small><button id="shopEditButton" class="shop-edit" onclick="editShopName()">✎ Edit shop name</button></div>
+ </div>
+ <div style="text-align:right"><div class="status" id="networkStatus">● ONLINE</div><small id="roleLabel">ADMIN</small><div><button class="shop-edit" onclick="logoutUser()" style="margin-top:5px">Log out</button></div></div>
+</header>
+<nav>
+ <button class="active" data-page="dashboard" data-i18n="dashboard">Dashboard</button>
+ <button data-page="products" data-i18n="products">Products</button>
+ <button data-page="sell" data-i18n="newSale">New Sale</button>
+ <button data-page="history" data-i18n="sales">Sales</button><button data-page="shippingHistory">Shipping History</button>
+ <button data-page="reports" data-i18n="reports">Reports</button>
+ <button data-page="settings" data-i18n="settings">Settings</button>
+</nav>
+<main>
+<section id="dashboard" class="page">
+ <h1 data-i18n="dashboard">Dashboard</h1>
+ <div class="card income-card">
+  <div class="row"><span class="income-title" data-i18n="todaysIncome">Today's Income</span><span class="status" style="color:var(--green)" data-i18n="liveUpdate">● LIVE</span></div>
+  <div class="income-amount" id="dailyIncomeAmount">0 SSP</div>
+  <div class="progress-track"><div class="progress-fill" id="dailyIncomeBar"></div></div>
+  <div class="income-meta"><span id="dailyIncomePercent">0% of daily target</span><span id="dailyTargetLabel">Target: 100,000 SSP</span></div>
+  <div id="targetReachedMessage" class="target-reached hidden">★ Target Reached!</div>
+ </div>
+ <div class="grid">
+  <div class="card stat"><span data-i18n="totalProducts">Total Products</span><strong id="productCount">0</strong></div>
+  <div class="card stat"><span data-i18n="totalTransactions">Total Transactions</span><strong id="saleCount">0</strong></div>
+  <div class="card stat"><span data-i18n="todaysRevenue">Today's Revenue</span><strong id="todayRevenue">0 SSP</strong></div>
+  <div class="card stat"><span data-i18n="lowStock">Low Stock</span><strong id="lowStock">0</strong></div>
+ </div>
+ <div class="card"><h2 data-i18n="quickActions">Quick Actions</h2><div class="actions"><button class="primary" onclick="go('sell')" data-i18n="newSale">＋ New Sale</button><button onclick="go('products')" data-i18n="products">Products</button><button onclick="go('reports')" data-i18n="reports">Reports</button></div></div>
+ <div class="card"><h2 data-i18n="recentSales">Recent Sales</h2><div id="recentSales"></div></div>
+ <div class="card"><h2 data-i18n="lowStockAlerts">Low Stock Alerts</h2><div id="stockAlerts"></div></div>
+</section>
+
+<section id="products" class="page hidden">
+ <h1 data-i18n="productsInventory">Products & Inventory</h1>
+ <div class="card" id="productFormCard"><h2 data-i18n="registerProduct">Register Product</h2>
+  <form id="productForm"><div class="form-grid">
+   <div class="full"><label data-i18n="productName">Product Name</label><input id="pName" required placeholder="Enter product name"></div>
+   <div class="full"><label>Barcode</label><input id="pBarcode" placeholder="Scan barcode with camera or enter manually"><div class="actions"><button type="button" onclick="startProductScanner()">📷 Scan Product Barcode</button><button type="button" class="danger" onclick="stopProductScanner()">Close Barcode Camera</button></div><video id="productScanner" class="hidden" autoplay playsinline></video></div>
+   <div><label data-i18n="category">Category</label><input id="pCategory" placeholder="Food, Drinks, etc."></div>
+   <div><label data-i18n="purchasePrice">Purchase Price</label><input id="pPurchase" type="number" min="0" value="0"></div>
+   <div><label data-i18n="sellingPrice">Selling Price</label><input id="pPrice" type="number" min="0.01" step="any" required></div>
+   <div><label data-i18n="openingQuantity">Opening Quantity</label><input id="pQuantity" type="number" min="0" value="0" required></div>
+   <div><label data-i18n="lowStockAlert">Low Stock Alert</label><input id="pMinimum" type="number" min="0" value="5"></div>
+  </div><button class="primary" type="submit" data-i18n="saveProduct">Save Product</button> <button type="reset" data-i18n="clear">Clear</button></form>
+ </div>
+ <div class="card"><h2 data-i18n="productList">Product List</h2><input id="productSearch" placeholder="Search name or barcode..."><div id="productList"></div></div>
+</section>
+
+<section id="sell" class="page hidden">
+ <h1 data-i18n="newSale">New Sale</h1>
+ <div class="card sale-find-card"><div class="sale-section-heading"><div><span class="sale-kicker">PRODUCT LOOKUP</span><h2 data-i18n="findProducts">Find Products</h2></div><span class="sale-step">01</span></div>
+  <label class="sale-field-label" for="barcodeInput">Barcode</label><input id="barcodeInput" class="sale-barcode-input" placeholder="Enter or scan barcode" autocomplete="off">
+  <div class="sale-action-grid"><button type="button" class="primary" onclick="addBarcode()" data-i18n="addBarcode">Add Barcode</button><button type="button" id="cameraStartButton" onclick="startScanner()">📷 Camera Scanner</button><button type="button" class="danger" onclick="stopScanner()" data-i18n="closeCamera">Close Camera</button></div>
+  <div id="scannerStage" class="scanner-stage hidden">
+   <video id="scanner" autoplay playsinline></video>
+   <div class="scanner-controls">
+    <button type="button" id="torchToggle" onclick="toggleScannerTorch()">🔦 Flashlight: Off</button>
+    <label for="scannerBrightness">Preview light</label>
+    <input id="scannerBrightness" type="range" min="70" max="180" value="110" oninput="adjustScannerBrightness(this.value)">
+   </div>
+  </div>
+  <div class="sale-search-area"><button type="button" id="saleSearchToggle" class="sale-search-toggle" onclick="toggleSaleSearch()" aria-expanded="false">🔎 Search by Product Name</button>
+   <div id="saleSearchPanel" class="hidden"><label class="sale-field-label" for="saleSearch">Product name</label><div class="sale-search-row"><input id="saleSearch" placeholder="Type a product name..." aria-label="Search products by name" autocomplete="off"><button type="button" class="danger sale-hide-search" onclick="toggleSaleSearch()">Hide</button></div></div>
+  </div>
+  <div id="saleProductList" aria-live="polite"></div>
+ </div>
+ <div class="card sale-cart-card" id="saleCartCard"><div class="sale-section-heading"><div><span class="sale-kicker">CURRENT TRANSACTION</span><h2 data-i18n="shoppingCart">Shopping Cart</h2></div><span class="sale-step">02</span></div><div id="cartList"></div>
+  <div class="sale-total-line"><strong data-i18n="subtotal">Subtotal</strong><strong id="cartTotal">0 SSP</strong></div>
+  <div class="sale-payment-panel"><label for="discountValue">Discount</label><div class="settings-row"><input id="discountValue" type="number" min="0" step="any" value="0" placeholder="0" style="margin:0"><select id="discountType" aria-label="Discount type" style="max-width:120px"><option value="amount">SSP amount</option><option value="percent">Percent %</option></select></div><div class="row"><strong>Discount</strong><span id="discountAmount">0 SSP</span></div><div class="row"><strong>Amount due</strong><strong id="discountedTotal">0 SSP</strong></div><label data-i18n="amountReceived" for="amountPaid">Amount Received</label><input id="amountPaid" type="number" min="0" step="any" placeholder="Enter customer payment" inputmode="decimal">
+   <div class="row"><strong data-i18n="change">Change</strong><span class="total" id="changeAmount">0 SSP</span></div>
+  </div>
+  <button type="button" id="completeSaleButton" class="primary sale-complete-button" onclick="completeSale()" data-i18n="completeSale">Complete Sale</button>
+  <p class="sale-secure-note">Review the items and payment before completing this sale.</p>
+ </div>
+</section>
+
+<section id="history" class="page hidden"><h1 data-i18n="salesHistory">Sales History</h1><input id="historySearch" placeholder="Search receipt number..."><div id="salesHistory"></div>
+ <div id="historyReceiptModal" class="receipt-modal hidden" role="dialog" aria-modal="true" aria-label="Saved sales receipt">
+  <div class="receipt-modal-card"><div class="row" style="justify-content:space-between"><strong>Receipt Details</strong><button type="button" onclick="closeHistoryReceipt()">Close ✕</button></div><div id="historyReceiptContent" class="receipt-print-area"></div></div>
+ </div>
+</section>
+<section id="shippingHistory" class="page hidden"><h1>Shipping History</h1><p style="color:var(--muted)">Confirmed shipments appear here so buyers and sellers can identify completed shipping records.</p><input id="shippingSearch" placeholder="Search shipment or customer..."><div id="shippingList"></div></section>
+<section id="reports" class="page hidden">
+ <h1 data-i18n="businessReports">Business Reports</h1>
+ <div class="grid"><div class="card stat"><span data-i18n="totalRevenue">Total Revenue</span><strong id="reportRevenue">0</strong></div><div class="card stat"><span data-i18n="grossProfit">Estimated Gross Profit</span><strong id="reportProfit">0</strong></div><div class="card stat"><span data-i18n="productsSold">Products Sold</span><strong id="itemsSold">0</strong></div><div class="card stat"><span data-i18n="transactions">Transactions</span><strong id="reportTransactions">0</strong></div><div class="card stat"><span data-i18n="totalExpenses">Total Expenses</span><strong id="reportExpenses">0</strong></div><div class="card stat"><span data-i18n="netProfit">Estimated Net Profit</span><strong id="reportNetProfit">0</strong></div></div>
+ <div class="card"><h2 data-i18n="recordExpense">Record Shop Expense</h2><button type="button" class="primary" id="toggleExpenseFormButton" onclick="toggleExpenseForm()">＋ Add Record Shop Expenses</button><form id="expenseForm" class="hidden" style="margin-top:14px"><div class="form-grid"><div><label>Expense category</label><select id="expenseCategory"><option>Rent</option><option>Electricity</option><option>Water</option><option>Internet</option><option>Transport</option><option>Salaries</option><option>Security</option><option>Cleaning</option><option>Repairs</option><option>Other</option></select></div><div class="full"><label data-i18n="expenseName">Expense description</label><input id="expenseName" required maxlength="100" placeholder="Add details (optional)"></div><div><label data-i18n="expenseAmount">Amount</label><input id="expenseAmount" type="number" min="0.01" step="any" required></div><div><label data-i18n="expenseDate">Date</label><input id="expenseDate" type="date" required></div></div><button class="primary" type="submit" data-i18n="saveExpense">Save Expense</button></form></div>
+ <div class="card"><div class="row"><h2 data-i18n="expenseHistory">Expense History</h2><button onclick="exportExpenses()" data-i18n="exportExpenses">Export Expenses</button></div><div id="expenseList"></div></div>
+ <div class="card"><h2 data-i18n="bestSellers">Best Selling Products</h2><div id="bestSellers"></div></div><button onclick="exportData()" data-i18n="exportCSV">Export Sales CSV</button> <button onclick="window.print()" data-i18n="printReport">Print Report</button>
+</section>
+
+<section id="settings" class="page hidden">
+ <h1 data-i18n="settings">Settings</h1>
+ <div class="card"><h2 data-i18n="shopInformation">Shop Information</h2>
+  <div id="shopNameEditor"><label data-i18n="shopName">Shop Name</label><input id="settingShopName" placeholder="Enter your shop name"><button class="primary" onclick="saveShopName()" data-i18n="saveShopName">Save Shop Name</button></div>
+  <div class="settings-row"><div><label data-i18n="currency">Currency</label><select id="settingCurrency"><option value="SSP">SSP</option><option value="USD">USD</option><option value="KES">KES</option><option value="UGX">UGX</option></select></div><div style="align-self:end"><button class="primary" onclick="saveSettings()" data-i18n="saveSettings">Save Settings</button></div></div>
+ </div>
+ <div class="card" data-admin-only><h2 data-i18n="dailyTargetSettings">Daily Income Target</h2><label data-i18n="dailyTarget">Daily target amount</label><input id="dailyTargetInput" type="number" min="1" step="any" placeholder="100000"><p style="font-size:12px;color:var(--muted)" data-i18n="dailyTargetHelp">The dashboard progress bar uses today's completed sales and this target.</p><button class="primary" onclick="saveDailyTarget()" data-i18n="saveTarget">Save Daily Target</button></div>
+ <div class="card"><h2 data-i18n="appearance">Appearance</h2><div id="appearanceEditor"><label data-i18n="theme">Theme</label><select id="themeSelect" onchange="setTheme(this.value)"><option value="light">Light</option><option value="dark">Dark</option></select><label data-i18n="language">Language</label><select id="languageSelect" onchange="setLanguage(this.value)"><option value="en">English</option><option value="ar">العربية</option><option value="sw">Kiswahili</option></select><label>Text size</label><div class="settings-row"><button type="button" onclick="changeTextSize(-1)">A−</button><span id="textSizeLabel">100%</span><button type="button" onclick="changeTextSize(1)">A+</button></div><label>Sound volume</label><input id="soundLevel" type="range" min="0" max="100" value="60" oninput="updateSoundLabel()"><span id="soundLevelLabel">60%</span><label><input id="soundEnabled" type="checkbox" checked> Enable sounds</label><label><input id="vibrationEnabled" type="checkbox" checked> Enable vibration</label><label>Vibration pattern strength</label><input id="vibrationLevel" type="range" min="0" max="100" value="60"><button class="primary" onclick="savePreferences()">Save Preferences</button><button type="button" onclick="editAppearance()">Edit</button></div><div id="appearanceSaved" class="hidden"><span id="appearanceSummary"></span><button type="button" onclick="editAppearance()">Edit</button></div></div>
+ <div class="card"><h2>Administrator Protection</h2>
+  <p style="color:var(--muted);font-size:13px">Set a local administrator password and a recovery answer. Use a memorable answer that is not easy for other people to guess.</p>
+  <div id="adminSecurityEditArea">
+  <label for="adminNewPassword">New administrator password</label><input id="adminNewPassword" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
+  <label for="adminRecoveryAnswer">Recovery answer (e.g. favourite food)</label><input id="adminRecoveryAnswer" type="text" autocomplete="off" placeholder="Your private recovery answer">
+  <button class="primary" onclick="saveAdminSecurity()">Save Admin Password & Recovery</button>
+  <hr style="border:0;border-top:1px solid var(--border);margin:16px 0">
+  <button type="button" id="adminForgotToggle" aria-expanded="false" aria-controls="adminRecoveryPanel" onclick="toggleAdminRecovery()">Forgot administrator password?</button>
+  <div id="adminRecoveryPanel" class="hidden" style="margin-top:12px">
+   <label for="adminRecoveryInput">Enter your recovery answer</label><input id="adminRecoveryInput" type="text" autocomplete="off" placeholder="Recovery answer">
+   <label for="adminResetPassword">Choose a new administrator password</label><input id="adminResetPassword" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
+   <button class="primary" onclick="recoverAdminPassword()">Verify Answer & Reset Password</button>
+  </div>
+  </div>
+  <div id="adminSecuritySaved" class="hidden"><p style="color:var(--muted)">Administrator password protection is configured.</p><button type="button" onclick="editAdminSecurity()">Edit Password</button></div>
+ </div>
+ <div class="card"><h2>Phone Notifications</h2><p style="font-size:13px;color:var(--muted)">Allow ShopScan to show system notifications when this browser supports them.</p><button class="primary" onclick="enableNotifications()">Enable Phone Notifications</button><span id="notificationPermission" style="display:block;margin-top:8px;color:var(--muted);font-size:12px">Notification permission not checked.</span></div>
+ <div class="card"><h2 data-i18n="accountSecurity">Account & Security</h2><p id="accountEmail" style="color:var(--muted)">Not signed in to Supabase</p><button onclick="logoutUser()" data-i18n="signOut">Sign out</button><p style="font-size:12px;color:var(--muted)" data-i18n="authNote">Google and email verification use Supabase Auth. Offline mode keeps local sales available on this device.</p></div>
+ <div class="card"><h2 data-i18n="userInterface">User Interface</h2><label data-i18n="currentRole">Current Role (local demonstration only)</label><select id="settingRole"><option value="admin">Administrator</option><option value="salesperson">Salesperson</option></select><button onclick="changeRole()" data-i18n="changeRole">Change Role</button><p style="color:var(--muted);font-size:12px" data-i18n="roleWarning">This role selector is for testing the interface. It is not secure authorization.</p></div>
+ <div class="card" data-admin-only><h2 data-i18n="dataManagement">Data Management</h2><button onclick="exportBackup()" data-i18n="exportBackup">Export Local Backup</button><label data-i18n="restoreBackup">Restore Backup</label><input type="file" id="backupFile" accept=".json"><button onclick="restoreBackup()" data-i18n="restoreData">Restore Data</button><hr><button type="button" class="danger" onclick="adminResetLocalApp()">Reset Shop Data (Admin Only)</button><p class="auth-note">This clears local products, sales, expenses and shipments on this device. Export a backup first.</p></div>
+ <div class="card"><h2 data-i18n="appInformation">Application Information</h2><p>ShopScan POS</p><p>Version <strong id="appVersionLabel">2.4.2</strong></p><p style="font-size:12px;color:var(--muted)">Automatic update check enabled when online.</p><button type="button" onclick="manualUpdateCheck()">↻ Check for updates</button><p data-i18n="offlineDatabase">Offline-first local database</p><p id="storageInfo"></p></div>
+</section>
+<div id="stockModal" class="modal hidden" role="dialog" aria-modal="true"><div class="modal-panel"><h2>Add Stock</h2><p id="stockProductName"></p><label>Quantity to add</label><input id="stockQuantityInput" type="number" min="1" step="1" value="1"><div class="actions"><button class="primary" onclick="saveStockModal()">Save Stock</button><button onclick="closeStockModal()">Cancel</button></div></div></div>
+<div id="productModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="productModalTitle"><div class="modal-panel"><h2 id="productModalTitle">Edit Product</h2><label>Product name</label><input id="modalProductName"><label>Barcode</label><input id="modalProductBarcode"><label>Category</label><input id="modalProductCategory"><label>Purchase price</label><input id="modalProductPurchase" type="number" min="0" step="any"><label>Selling price</label><input id="modalProductPrice" type="number" min="0.01" step="any"><label>Available stock</label><input id="modalProductQuantity" type="number" min="0" step="1"><label>Low stock alert</label><input id="modalProductMinimum" type="number" min="0" step="1"><div class="actions"><button class="primary" onclick="saveProductModal()">Save Changes</button><button onclick="closeProductModal()">Cancel</button></div></div></div>
+<div id="receipt" class="hidden"></div><div id="message" class="message hidden"></div>
+</main>
+<footer><span>ShopScan POS © 2026</span><span id="footerStatus">Local database ready</span></footer>
+<div id="forceUpdateScreen" class="hidden" style="position:fixed;inset:0;z-index:1000;background:linear-gradient(135deg,#0d3928,#137b52);color:white;display:flex;align-items:center;justify-content:center;padding:22px;text-align:center">
+ <div style="width:min(430px,100%);background:#fff;color:#20352b;border-radius:24px;padding:28px;box-shadow:0 24px 80px #0005">
+  <div style="font-size:42px">⬆️</div><h1 style="margin:10px 0">Update required</h1><p id="forceUpdateMessage" style="line-height:1.6;color:#627168">A newer version of ShopScan POS is required before you can continue.</p>
+  <button id="forceUpdateButton" class="primary" style="width:100%;padding:14px" onclick="openRequiredUpdate()">Update ShopScan POS</button>
+  <p style="font-size:11px;color:#78877e;margin:14px 0 0">Please install the latest version to continue.</p>
+ </div>
+</div>
+
+<script>
+"use strict";
+
+/* Supabase project configuration supplied by the owner.
+   Publishable/anon keys are intended for browser use. Never place service-role keys here. */
+const APP_VERSION="2.4.4";
+const UPDATE_CONFIG_URL=new URL("version.json",window.location.href).href;
+let requiredUpdateUrl="";
+const SUPABASE_URL="https://nnbuetjgtejmyxctnsnl.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_RlYVrG84K7FrRxrnTkXkYw_TDtCLbGs";
+const supabaseClient=(window.supabase&&window.supabase.createClient)
+ ? window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY) : null;
+
+/* Existing local database retained */
+const DB_NAME="ShopScanDatabase",DB_VERSION=2;
+let database,cart=[],scannedSaleProductId=null,currentRole="admin",currency="SSP",shopName="My Shop",scannerStream=null,productScannerStream=null;
+let dailyTarget=100000,language="en",theme="light",authMode="email",authUser=null,offlineMode=false;
+
+const translations={
+en:{
+ dashboard:"Dashboard",products:"Products",newSale:"New Sale",sales:"Sales",reports:"Reports",settings:"Settings",
+ todaysIncome:"Today's Income",liveUpdate:"● LIVE",totalProducts:"Total Products",totalTransactions:"Total Transactions",todaysRevenue:"Today's Revenue",lowStock:"Low Stock",quickActions:"Quick Actions",recentSales:"Recent Sales",lowStockAlerts:"Low Stock Alerts",
+ productsInventory:"Products & Inventory",registerProduct:"Register Product",productName:"Product Name",category:"Category",purchasePrice:"Purchase Price",sellingPrice:"Selling Price",openingQuantity:"Opening Quantity",lowStockAlert:"Low Stock Alert",saveProduct:"Save Product",clear:"Clear",productList:"Product List",
+ findProducts:"Find Products",addBarcode:"Add Barcode",closeCamera:"Close Camera",shoppingCart:"Shopping Cart",subtotal:"Subtotal",amountReceived:"Amount Received",change:"Change",completeSale:"Complete Sale",salesHistory:"Sales History",businessReports:"Business Reports",totalRevenue:"Total Revenue",grossProfit:"Estimated Gross Profit",productsSold:"Products Sold",transactions:"Transactions",bestSellers:"Best Selling Products",exportCSV:"Export Sales CSV",printReport:"Print Report",
+ shopInformation:"Shop Information",shopName:"Shop Name",saveShopName:"Save Shop Name",currency:"Currency",saveSettings:"Save Settings",dailyTargetSettings:"Daily Income Target",dailyTarget:"Daily target amount",dailyTargetHelp:"The dashboard progress bar uses today's completed sales and this target.",saveTarget:"Save Daily Target",appearance:"Appearance",theme:"Theme",language:"Language",accountSecurity:"Account & Security",signOut:"Sign out",authNote:"Google and email verification use Supabase Auth. Offline mode keeps local sales available on this device.",userInterface:"User Interface",currentRole:"Current Role (local demonstration only)",changeRole:"Change Role",roleWarning:"This role selector is for testing the interface. It is not secure authorization.",dataManagement:"Data Management",exportBackup:"Export Local Backup",restoreBackup:"Restore Backup",restoreData:"Restore Data",appInformation:"Application Information",offlineDatabase:"Offline-first local database",targetReached:"★ Target Reached!",target:"Target",percent:"of daily target",editShop:"✎ Edit shop name",save:"Save",cancel:"Cancel",totalExpenses:"Total Expenses",netProfit:"Estimated Net Profit",recordExpense:"Record Shop Expense",expenseName:"Expense description",expenseAmount:"Amount",expenseDate:"Date",saveExpense:"Save Expense",expenseHistory:"Expense History",exportExpenses:"Export Expenses",noExpenses:"No expenses recorded yet."
+},
+sw:{
+ dashboard:"Dashibodi",products:"Bidhaa",newSale:"Uuzaji Mpya",sales:"Mauzo",reports:"Ripoti",settings:"Mipangilio",
+ todaysIncome:"Mapato ya Leo",liveUpdate:"● MOJA KWA MOJA",totalProducts:"Jumla ya Bidhaa",totalTransactions:"Jumla ya Miamala",todaysRevenue:"Mapato ya Leo",lowStock:"Bidhaa Zilizopungua",quickActions:"Vitendo vya Haraka",recentSales:"Mauzo ya Hivi Karibuni",lowStockAlerts:"Tahadhari ya Bidhaa Chache",
+ productsInventory:"Bidhaa na Stoo",registerProduct:"Sajili Bidhaa",productName:"Jina la Bidhaa",category:"Aina",purchasePrice:"Bei ya Kununua",sellingPrice:"Bei ya Kuuza",openingQuantity:"Kiasi cha Kuanza",lowStockAlert:"Tahadhari ya Kiasi Kidogo",saveProduct:"Hifadhi Bidhaa",clear:"Futa",productList:"Orodha ya Bidhaa",
+ findProducts:"Tafuta Bidhaa",addBarcode:"Ongeza Msimbo",closeCamera:"Funga Kamera",shoppingCart:"Kikapu cha Ununuzi",subtotal:"Jumla Ndogo",amountReceived:"Kiasi Kilichopokelewa",change:"Chenji",completeSale:"Kamilisha Mauzo",salesHistory:"Historia ya Mauzo",businessReports:"Ripoti za Biashara",totalRevenue:"Jumla ya Mapato",grossProfit:"Faida Ghafi Inayokadiriwa",productsSold:"Bidhaa Zilizouzwa",transactions:"Miamala",bestSellers:"Bidhaa Zinazouzwa Sana",exportCSV:"Hamisha Mauzo CSV",printReport:"Chapisha Ripoti",
+ shopInformation:"Taarifa za Duka",shopName:"Jina la Duka",saveShopName:"Hifadhi Jina la Duka",currency:"Sarafu",saveSettings:"Hifadhi Mipangilio",dailyTargetSettings:"Lengo la Mapato ya Kila Siku",dailyTarget:"Kiasi cha lengo la kila siku",dailyTargetHelp:"Upau wa dashibodi hutumia mauzo yaliyokamilika leo na lengo hili.",saveTarget:"Hifadhi Lengo",appearance:"Muonekano",theme:"Mandhari",language:"Lugha",accountSecurity:"Akaunti na Usalama",signOut:"Ondoka",authNote:"Google na uthibitishaji wa barua pepe hutumia Supabase Auth. Hali ya nje ya mtandao huhifadhi mauzo kwenye kifaa hiki.",userInterface:"Kiolesura",currentRole:"Jukumu la Sasa (majaribio tu)",changeRole:"Badilisha Jukumu",roleWarning:"Chaguo hili ni la majaribio ya kiolesura tu; si ruhusa salama.",dataManagement:"Usimamizi wa Data",exportBackup:"Hamisha Nakala ya Data",restoreBackup:"Rejesha Nakala",restoreData:"Rejesha Data",appInformation:"Taarifa za Programu",offlineDatabase:"Hifadhidata ya ndani inayofanya kazi bila mtandao",targetReached:"★ Lengo Limefikiwa!",target:"Lengo",percent:"ya lengo la kila siku",editShop:"✎ Hariri jina la duka",save:"Hifadhi",cancel:"Ghairi",totalExpenses:"Jumla ya Gharama",netProfit:"Faida Halisi Inayokadiriwa",recordExpense:"Rekodi Gharama ya Duka",expenseName:"Maelezo ya gharama",expenseAmount:"Kiasi",expenseDate:"Tarehe",saveExpense:"Hifadhi Gharama",expenseHistory:"Historia ya Gharama",exportExpenses:"Hamisha Gharama",noExpenses:"Hakuna gharama zilizorekodiwa bado."
+},
+ar:{
+ dashboard:"لوحة التحكم",products:"المنتجات",newSale:"عملية بيع جديدة",sales:"المبيعات",reports:"التقارير",settings:"الإعدادات",
+ todaysIncome:"دخل اليوم",liveUpdate:"● مباشر",totalProducts:"إجمالي المنتجات",totalTransactions:"إجمالي المعاملات",todaysRevenue:"إيرادات اليوم",lowStock:"مخزون منخفض",quickActions:"إجراءات سريعة",recentSales:"أحدث المبيعات",lowStockAlerts:"تنبيهات المخزون المنخفض",
+ productsInventory:"المنتجات والمخزون",registerProduct:"إضافة منتج",productName:"اسم المنتج",category:"الفئة",purchasePrice:"سعر الشراء",sellingPrice:"سعر البيع",openingQuantity:"الكمية الافتتاحية",lowStockAlert:"تنبيه انخفاض المخزون",saveProduct:"حفظ المنتج",clear:"مسح",productList:"قائمة المنتجات",
+ findProducts:"البحث عن المنتجات",addBarcode:"إضافة الرمز",closeCamera:"إغلاق الكاميرا",shoppingCart:"سلة المشتريات",subtotal:"المجموع الفرعي",amountReceived:"المبلغ المستلم",change:"الباقي",completeSale:"إتمام البيع",salesHistory:"سجل المبيعات",businessReports:"تقارير الأعمال",totalRevenue:"إجمالي الإيرادات",grossProfit:"إجمالي الربح التقديري",productsSold:"المنتجات المباعة",transactions:"المعاملات",bestSellers:"المنتجات الأكثر مبيعاً",exportCSV:"تصدير المبيعات CSV",printReport:"طباعة التقرير",
+ shopInformation:"معلومات المتجر",shopName:"اسم المتجر",saveShopName:"حفظ اسم المتجر",currency:"العملة",saveSettings:"حفظ الإعدادات",dailyTargetSettings:"هدف الدخل اليومي",dailyTarget:"مبلغ الهدف اليومي",dailyTargetHelp:"يعرض شريط لوحة التحكم مبيعات اليوم المكتملة مقارنة بهذا الهدف.",saveTarget:"حفظ الهدف اليومي",appearance:"المظهر",theme:"السمة",language:"اللغة",accountSecurity:"الحساب والأمان",signOut:"تسجيل الخروج",authNote:"يستخدم تسجيل Google ورموز البريد الإلكتروني خدمة Supabase Auth. يتيح وضع عدم الاتصال الوصول إلى المبيعات المحلية على هذا الجهاز.",userInterface:"واجهة المستخدم",currentRole:"الدور الحالي (للتجربة فقط)",changeRole:"تغيير الدور",roleWarning:"هذا الخيار لاختبار الواجهة وليس نظام صلاحيات آمن.",dataManagement:"إدارة البيانات",exportBackup:"تصدير نسخة احتياطية",restoreBackup:"استعادة النسخة الاحتياطية",restoreData:"استعادة البيانات",appInformation:"معلومات التطبيق",offlineDatabase:"قاعدة بيانات محلية تعمل دون اتصال",targetReached:"★ تم تحقيق الهدف!",target:"الهدف",percent:"من الهدف اليومي",editShop:"✎ تعديل اسم المتجر",save:"حفظ",cancel:"إلغاء",totalExpenses:"إجمالي المصروفات",netProfit:"صافي الربح التقديري",recordExpense:"تسجيل مصروف المتجر",expenseName:"وصف المصروف",expenseAmount:"المبلغ",expenseDate:"التاريخ",saveExpense:"حفظ المصروف",expenseHistory:"سجل المصروفات",exportExpenses:"تصدير المصروفات",noExpenses:"لا توجد مصروفات مسجلة بعد."
+}
+};
+
+function t(key){return (translations[language]&&translations[language][key])||translations.en[key]||key}
+function applyTranslations(){
+ document.documentElement.lang=language;document.documentElement.dir=language==="ar"?"rtl":"ltr";
+ document.querySelectorAll("[data-i18n]").forEach(el=>{const key=el.dataset.i18n;if(t(key))el.textContent=t(key)});
+ document.getElementById("shopEditButton").textContent=t("editShop");
+ document.getElementById("targetReachedMessage").textContent=t("targetReached");
+ refreshDashboard().catch(console.error);
+}
+function setLanguage(value){language=["en","ar","sw"].includes(value)?value:"en";localStorage.setItem("shopscan_language",language);applyTranslations();notify("Language updated.");}
+function setTheme(value){theme=value==="dark"?"dark":"light";document.body.classList.toggle("dark",theme==="dark");localStorage.setItem("shopscan_theme",theme);const picker=document.getElementById("themeSelect");if(picker)picker.value=theme;if(database)persistSettings().catch(error=>console.warn("Could not save theme to local database",error));}
+
+function openDatabase(){return new Promise((resolve,reject)=>{const request=indexedDB.open(DB_NAME,DB_VERSION);request.onupgradeneeded=event=>{const db=event.target.result;if(!db.objectStoreNames.contains("products"))db.createObjectStore("products",{keyPath:"id"});if(!db.objectStoreNames.contains("sales"))db.createObjectStore("sales",{keyPath:"id"});if(!db.objectStoreNames.contains("settings"))db.createObjectStore("settings",{keyPath:"id"});if(!db.objectStoreNames.contains("expenses"))db.createObjectStore("expenses",{keyPath:"id"});if(!db.objectStoreNames.contains("shipments"))db.createObjectStore("shipments",{keyPath:"id"});};request.onsuccess=()=>{database=request.result;resolve(database)};request.onerror=()=>reject(request.error)});}
+function storeData(store,mode="readonly"){return database.transaction(store,mode).objectStore(store)}
+function dbGetAll(store){return new Promise((resolve,reject)=>{const request=storeData(store).getAll();request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)})}
+function dbPut(store,data){return new Promise((resolve,reject)=>{const tx=database.transaction(store,"readwrite");tx.objectStore(store).put(data);tx.oncomplete=()=>{resolve(true);if(authUser)syncLocalDataToCloud().catch(e=>console.warn("Cloud sync pending",e))};tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error("Database write aborted"))})}
+function dbDelete(store,id){return new Promise((resolve,reject)=>{const tx=database.transaction(store,"readwrite");tx.objectStore(store).delete(id);tx.oncomplete=()=>{resolve(true);if(authUser)syncLocalDataToCloud().catch(e=>console.warn("Cloud sync pending",e))};tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error("Database delete aborted"))})}
+async function getProducts(){return dbGetAll("products")}async function getSales(){return dbGetAll("sales")}async function getExpenses(){return dbGetAll("expenses")}async function getShipments(){return dbGetAll("shipments")}
+const money=value=>Number(value||0).toLocaleString(undefined,{maximumFractionDigits:2})+" "+currency;
+const escapeHTML=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function notify(text){const box=document.getElementById("message");box.textContent=String(text);box.classList.remove("hidden");clearTimeout(notify.timer);notify.timer=setTimeout(()=>box.classList.add("hidden"),4500);try{if("Notification" in window&&Notification.permission==="granted"&&document.hidden){new Notification("ShopScan POS",{body:String(text),icon:"",tag:"shopscan-alert"})}}catch(e){}}
+async function enableNotifications(){if(!("Notification" in window)){document.getElementById("notificationPermission").textContent="This browser does not support system notifications.";return}try{const permission=await Notification.requestPermission();document.getElementById("notificationPermission").textContent=permission==="granted"?"Phone notifications are enabled.":permission==="denied"?"Notifications are blocked in browser settings.":"Notification permission was not granted.";if(permission==="granted")new Notification("ShopScan POS",{body:"Notifications are ready."})}catch(e){document.getElementById("notificationPermission").textContent="Could not enable notifications in this browser."}}
+function today(){return new Date().toDateString()}function newId(){return crypto.randomUUID?crypto.randomUUID():"id-"+Date.now()+"-"+Math.random().toString(16).slice(2)}
+
+async function go(page){if(updateRequired){document.getElementById("forceUpdateScreen").classList.remove("hidden");return}stopScanner();stopProductScanner();document.querySelectorAll(".page").forEach(section=>section.classList.add("hidden"));document.getElementById(page).classList.remove("hidden");document.querySelectorAll("nav button").forEach(button=>button.classList.toggle("active",button.dataset.page===page));refreshPage(page)}
+document.querySelectorAll("nav button").forEach(button=>button.addEventListener("click",()=>go(button.dataset.page)));
+
+function applyRole(){document.getElementById("roleLabel").textContent=currentRole.toUpperCase();const admin=currentRole==="admin";document.getElementById("productFormCard").classList.toggle("hidden",!admin);document.querySelectorAll('nav button[data-page="reports"]').forEach(button=>button.classList.toggle("hidden",!admin));document.querySelectorAll("[data-admin-only]").forEach(el=>el.classList.toggle("hidden",!admin));document.querySelectorAll('nav button[data-page="settings"]').forEach(button=>button.classList.remove("hidden"));}
+async function changeRole(){const selected=document.getElementById("settingRole").value;if(!["admin","salesperson"].includes(selected))return notify("Choose a valid role.");if(selected==="admin"&&currentRole!=="admin"){const security=(await readMainSettings())?.adminSecurity;if(security?.passwordHash){const attempt=prompt("Enter administrator password:");if(attempt===null)return;const hash=await hashLocalSecret(attempt,security.passwordSalt);if(hash!==security.passwordHash){document.getElementById("settingRole").value=currentRole;return notify("Incorrect administrator password.")}}else{notify("Set an administrator password in Settings before switching to Administrator.");document.getElementById("settingRole").value=currentRole;return}}currentRole=selected;localStorage.setItem("shopscan_role",currentRole);applyRole();document.getElementById("settingRole").value=currentRole;notify("Interface role changed to "+(currentRole==="admin"?"Administrator":"Salesperson")+".");}
+
+document.getElementById("productForm").addEventListener("submit",async event=>{event.preventDefault();if(currentRole!=="admin")return notify("Administrator access required.");const name=document.getElementById("pName").value.trim(),barcode=document.getElementById("pBarcode").value.trim(),products=await getProducts();if(barcode&&products.some(p=>p.barcode===barcode))return notify("This barcode already exists.");const product={id:newId(),name,barcode,category:document.getElementById("pCategory").value.trim()||"General",purchase:Number(document.getElementById("pPurchase").value||0),price:Number(document.getElementById("pPrice").value),quantity:Number(document.getElementById("pQuantity").value),minimum:Number(document.getElementById("pMinimum").value||5),createdAt:new Date().toISOString()};await dbPut("products",product);event.target.reset();document.getElementById("pQuantity").value=0;document.getElementById("pPurchase").value=0;document.getElementById("pMinimum").value=5;playAppSound("product");notify("Product saved successfully.");await refreshPage("products");await refreshDashboard()});
+async function renderProducts(){const products=await getProducts(),search=document.getElementById("productSearch").value.toLowerCase(),list=products.filter(p=>(p.name||"").toLowerCase().includes(search)||(p.barcode||"").includes(search)),container=document.getElementById("productList");if(!list.length){container.innerHTML='<div class="empty">No products found.</div>';return}container.innerHTML=list.map(p=>`<div class="product"><div><strong>${escapeHTML(p.name)}</strong><small>Barcode: ${escapeHTML(p.barcode||"None")}</small><small>${escapeHTML(p.category)}</small><small>Stock: ${p.quantity}</small></div><div><strong>${money(p.price)}</strong><small>Cost: ${money(p.purchase)}</small>${currentRole==="admin"?`<div class="actions"><button onclick="adjustStock('${p.id}',1)">+ Stock</button><button onclick="editProduct('${p.id}')">Edit</button><button class="danger" onclick="deleteProduct('${p.id}')">Delete</button></div>`:""}</div></div>`).join("")}
+let editingProductId=null;
+async function editProduct(id){if(currentRole!=="admin")return notify("Admin access required.");const p=(await getProducts()).find(item=>item.id===id);if(!p)return;editingProductId=id;document.getElementById("modalProductName").value=p.name||"";document.getElementById("modalProductBarcode").value=p.barcode||"";document.getElementById("modalProductCategory").value=p.category||"General";document.getElementById("modalProductPurchase").value=Number(p.purchase||0);document.getElementById("modalProductPrice").value=Number(p.price||0);document.getElementById("modalProductQuantity").value=Number(p.quantity||0);document.getElementById("modalProductMinimum").value=Number(p.minimum??5);document.getElementById("productModal").classList.remove("hidden")}
+function closeProductModal(){document.getElementById("productModal").classList.add("hidden");editingProductId=null}
+async function saveProductModal(){if(!editingProductId)return;const p=(await getProducts()).find(item=>item.id===editingProductId);if(!p)return closeProductModal();const name=document.getElementById("modalProductName").value.trim(),barcode=document.getElementById("modalProductBarcode").value.trim(),price=Number(document.getElementById("modalProductPrice").value),purchase=Number(document.getElementById("modalProductPurchase").value),quantity=Number(document.getElementById("modalProductQuantity").value),minimum=Number(document.getElementById("modalProductMinimum").value);if(!name||!Number.isFinite(price)||price<=0||!Number.isFinite(purchase)||purchase<0||!Number.isInteger(quantity)||quantity<0||!Number.isInteger(minimum)||minimum<0)return notify("Check the product details and enter valid values.");const duplicate=(await getProducts()).some(item=>item.id!==editingProductId&&barcode&&item.barcode===barcode);if(duplicate)return notify("That barcode is already used by another product.");Object.assign(p,{name,barcode,category:document.getElementById("modalProductCategory").value.trim()||"General",purchase,price,quantity,minimum,updatedAt:new Date().toISOString()});await dbPut("products",p);closeProductModal();notify("Product updated.");await refreshPage("products");await refreshDashboard()}
+let stockProductId=null;
+async function adjustStock(id,amount){if(currentRole!=="admin")return notify("Admin access required.");const p=(await getProducts()).find(item=>item.id===id);if(!p)return;stockProductId=id;document.getElementById("stockProductName").textContent=p.name+" · Current stock: "+Number(p.quantity||0);document.getElementById("stockQuantityInput").value=amount||1;document.getElementById("stockModal").classList.remove("hidden")}
+function closeStockModal(){document.getElementById("stockModal").classList.add("hidden");stockProductId=null}
+async function saveStockModal(){if(!stockProductId)return;const p=(await getProducts()).find(item=>item.id===stockProductId),quantity=Number(document.getElementById("stockQuantityInput").value);if(!p)return closeStockModal();if(!Number.isInteger(quantity)||quantity<=0)return notify("Enter a whole number greater than zero.");p.quantity=Number(p.quantity||0)+quantity;p.updatedAt=new Date().toISOString();await dbPut("products",p);closeStockModal();notify("Stock updated successfully.");await refreshPage("products");await refreshDashboard()}
+async function deleteProduct(id){if(currentRole!=="admin")return notify("Admin access required.");const p=(await getProducts()).find(item=>item.id===id);if(!p)return;if(!confirm("Delete "+p.name+"? This cannot be undone."))return;await dbDelete("products",id);notify("Product deleted.");await refreshPage("products");await refreshDashboard()}
+document.getElementById("productSearch").addEventListener("input",renderProducts);
+
+let appPrefs={soundEnabled:true,soundLevel:60,vibrationEnabled:true,vibrationLevel:60,textScale:100};
+function vibrateOnScan(){try{if(appPrefs.vibrationEnabled&&navigator.vibrate){const strength=Math.max(1,Math.round(appPrefs.vibrationLevel/20));navigator.vibrate([35*strength,25,35*strength])}}catch(e){}}
+function changeTextSize(direction){appPrefs.textScale=Math.max(80,Math.min(140,(appPrefs.textScale||100)+direction*10));document.documentElement.style.setProperty("--text-scale",String(appPrefs.textScale/100));document.getElementById("textSizeLabel").textContent=appPrefs.textScale+"%"}
+function updateSoundLabel(){document.getElementById("soundLevelLabel").textContent=document.getElementById("soundLevel").value+"%"}
+function editAppearance(){document.getElementById("appearanceEditor").classList.remove("hidden");document.getElementById("appearanceSaved").classList.add("hidden")}
+async function savePreferences(){appPrefs.soundEnabled=document.getElementById("soundEnabled").checked;appPrefs.soundLevel=Number(document.getElementById("soundLevel").value);appPrefs.vibrationEnabled=document.getElementById("vibrationEnabled").checked;appPrefs.vibrationLevel=Number(document.getElementById("vibrationLevel").value);const old=await readMainSettings()||{};await dbPut("settings",{...old,id:"main",appPrefs});document.getElementById("appearanceSummary").textContent="Text "+appPrefs.textScale+"% · Sound "+(appPrefs.soundEnabled?appPrefs.soundLevel+"%":"Off")+" · Vibration "+(appPrefs.vibrationEnabled?appPrefs.vibrationLevel+"%":"Off");document.getElementById("appearanceEditor").classList.add("hidden");document.getElementById("appearanceSaved").classList.remove("hidden");notify("Preferences saved.")}
+
+function playAppSound(kind="scan"){try{if(!appPrefs.soundEnabled||appPrefs.soundLevel<=0)return;const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;const ctx=new AudioCtx(),osc=ctx.createOscillator(),gain=ctx.createGain();osc.connect(gain);gain.connect(ctx.destination);const now=ctx.currentTime;osc.type="sine";osc.frequency.setValueAtTime(kind==="shipping"?880:kind==="error"?220:kind==="product"?1040:1320,now);gain.gain.setValueAtTime(0.0001,now);gain.gain.exponentialRampToValueAtTime((kind==="error"?0.20:0.24)*(appPrefs.soundLevel/100),now+0.015);gain.gain.exponentialRampToValueAtTime(0.0001,now+(kind==="shipping"?0.30:0.16));osc.start(now);osc.stop(now+(kind==="shipping"?0.32:0.18));osc.onended=()=>ctx.close()}catch(e){}}
+const recentBarcodeScans=new Map();
+document.getElementById("barcodeInput").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();addBarcode(false)}});
+async function addBarcode(fromScanner=false){
+ const input=document.getElementById("barcodeInput"),code=input.value.trim();if(!code)return;
+ const now=Date.now(),last=recentBarcodeScans.get(code)||0;
+ if(now-last<650){input.value="";return}recentBarcodeScans.set(code,now);
+ const p=(await getProducts()).find(item=>String(item.barcode||"").trim()===code);
+ input.value="";
+ if(!p){playAppSound("error");notify("Product not found.");return}
+ startNextSaleIfNeeded();
+ const before=cart.find(item=>item.id===p.id)?.quantity||0;
+ await addToCart(p);
+ const after=cart.find(item=>item.id===p.id)?.quantity||before;
+ if(after>before){playAppSound("scan");vibrateOnScan();notify(p.name+" added to cart. Quantity: "+after)}
+ scannedSaleProductId=null;
+ document.getElementById("saleSearch").value="";
+ hideSaleSearch(true);
+ await renderSaleProducts();
+ input.focus();
+}
+async function addToCart(product){const current=(await getProducts()).find(p=>p.id===product.id);if(!current||current.quantity<=0)return notify("Product is out of stock.");const existing=cart.find(p=>p.id===product.id);if(existing){if(existing.quantity+1>current.quantity)return notify("Not enough stock.");existing.quantity++}else cart.push({...product,quantity:1});renderCart()}
+async function updateCart(id,change){const item=cart.find(p=>p.id===id);if(!item)return;if(change<0&&item.quantity===1)cart=cart.filter(p=>p.id!==id);else{const p=(await getProducts()).find(x=>x.id===id);if(change>0&&(!p||item.quantity+1>p.quantity))return notify("Not enough stock.");item.quantity+=change}renderCart()}
+function removeCartItem(id){cart=cart.filter(p=>p.id!==id);renderCart()}
+function cartSubtotal(){return cart.reduce((sum,item)=>sum+Number(item.price)*Number(item.quantity),0)}
+function discountAmountFor(subtotal){const raw=Math.max(0,Number(document.getElementById("discountValue")?.value||0));const type=document.getElementById("discountType")?.value||"amount";return Math.min(subtotal,type==="percent"?subtotal*Math.min(raw,100)/100:raw)}
+function cartTotal(){const subtotal=cartSubtotal();return Math.max(0,subtotal-discountAmountFor(subtotal))}
+function renderCart(){const container=document.getElementById("cartList");if(!cart.length)container.innerHTML='<div class="empty">Your cart is empty.</div>';else container.innerHTML=cart.map(item=>`<div class="cart-row" data-cart-id="${escapeHTML(item.id)}" data-cart-quantity="${Number(item.quantity)||0}"><div><strong>${escapeHTML(item.name)}</strong><small>${money(item.price)}</small></div><button onclick="updateCart('${item.id}',-1)">−</button><strong>${item.quantity}</strong><button onclick="updateCart('${item.id}',1)">+</button><button class="danger remove-cart" onclick="removeCartItem('${item.id}')">×</button></div>`).join("");document.getElementById("cartTotal").textContent=money(cartTotal());calculateChange()}
+function calculateChange(){const subtotal=cartSubtotal(),discount=discountAmountFor(subtotal),total=Math.max(0,subtotal-discount),paid=Number(document.getElementById("amountPaid").value||0);const d=document.getElementById("discountAmount"),t=document.getElementById("discountedTotal");if(d)d.textContent=money(discount);if(t)t.textContent=money(total);document.getElementById("changeAmount").textContent=money(Math.max(0,paid-total))}
+document.getElementById("amountPaid").addEventListener("input",calculateChange);document.getElementById("discountValue")?.addEventListener("input",()=>{renderCart()});document.getElementById("discountType")?.addEventListener("change",()=>{renderCart()});
+async function completeSale(){
+ const button=document.getElementById("completeSaleButton");if(button.disabled)return;
+ try{
+  if(!Array.isArray(cart)||!cart.length){const rows=[...document.querySelectorAll("#cartList .cart-row[data-cart-id]")];if(rows.length){const products=await getProducts();cart=rows.map(row=>{const product=products.find(p=>String(p.id)===String(row.dataset.cartId));return product?{...product,quantity:Math.max(1,Number(row.dataset.cartQuantity)||1)}:null}).filter(Boolean)}}
+  if(!cart.length)return notify("Your cart is empty. Scan a barcode or add a product first.");
+  const products=await getProducts(),subtotal=cartSubtotal(),discount=discountAmountFor(subtotal),total=Math.max(0,subtotal-discount),paid=Number(document.getElementById("amountPaid").value);
+  if(!Number.isFinite(total)||total<=0)return notify("The sale total must be greater than zero.");
+  if(!Number.isFinite(paid)||paid<total)return notify("Enter at least "+money(total)+" as the amount received.");
+  for(const item of cart){const p=products.find(product=>String(product.id)===String(item.id));if(!p||Number(p.quantity)<Number(item.quantity))return notify("Insufficient stock: "+item.name)}
+  const sale={id:newId(),receipt:"SS-"+Date.now(),subtotal,discount,discountType:document.getElementById("discountType").value,discountInput:Number(document.getElementById("discountValue").value||0),total,paid,change:paid-total,createdAt:new Date().toISOString(),userId:authUser?.id||null,items:cart.map(item=>({id:item.id,name:item.name,quantity:Number(item.quantity),price:Number(item.price),purchase:Number(item.purchase)||0,subtotal:Number(item.price)*Number(item.quantity)}))};
+  button.disabled=true;button.textContent="Completing Sale…";
+  await new Promise((resolve,reject)=>{let tx;try{tx=database.transaction(["products","sales"],"readwrite");const ps=tx.objectStore("products"),ss=tx.objectStore("sales");for(const item of sale.items){const p=products.find(product=>String(product.id)===String(item.id));ps.put({...p,quantity:Number(p.quantity)-Number(item.quantity)})}ss.put(sale);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("IndexedDB transaction error"));tx.onabort=()=>reject(tx.error||new Error("IndexedDB transaction aborted"))}catch(e){reject(e)}});
+  cart=[];scannedSaleProductId=null;document.getElementById("amountPaid").value="";document.getElementById("discountValue").value="0";document.getElementById("saleCartCard").classList.add("hidden");hideSaleSearch(true);document.getElementById("saleProductList").innerHTML="";document.getElementById("barcodeInput").value="";renderCart();playAppSound("shipping");renderReceipt(sale);notify("Sale completed successfully! Receipt is ready.");
+  if(authUser)syncLocalDataToCloud().catch(e=>notify("Sale saved on this device; cloud sync will retry when online."));await refreshDashboard();await renderHistory();
+ }catch(error){console.error("Complete Sale failed:",error);notify("Sale was not saved: "+(error?.message||"database error")+". Your cart has been kept.")}
+ finally{button.disabled=false;button.textContent="Complete Sale"}
+}
+function startNextSaleIfNeeded(){document.getElementById("saleCartCard").classList.remove("hidden");document.getElementById("receipt").classList.add("hidden") }
+
+async function renderShippingHistory(){const shipments=(await getShipments()).sort((a,b)=>new Date(b.confirmedAt)-new Date(a.confirmedAt)),search=(document.getElementById("shippingSearch")?.value||"").toLowerCase(),filtered=shipments.filter(s=>(s.shipmentNo||"").toLowerCase().includes(search)||(s.status||"").toLowerCase().includes(search)||(s.buyer||"").toLowerCase().includes(search)||(s.seller||"").toLowerCase().includes(search)||(s.items||[]).some(i=>(i.name||"").toLowerCase().includes(search))),container=document.getElementById("shippingList");if(!container)return;container.innerHTML=filtered.map(s=>`<div class="card"><div class="row"><strong>${escapeHTML(s.shipmentNo)}</strong><strong>${escapeHTML(s.status||"Confirmed")}</strong></div><small>${new Date(s.confirmedAt).toLocaleString()}</small><p>Buyer: ${escapeHTML(s.buyer||"Not entered")} · Seller: ${escapeHTML(s.seller||"Not entered")}</p><div>${(s.items||[]).map(i=>`<div class="product"><span>${escapeHTML(i.name)} × ${i.quantity}</span><strong>${money(i.subtotal)}</strong></div>`).join("")}</div><div class="row"><strong>Total</strong><strong>${money(s.total)}</strong></div></div>`).join("")||'<div class="empty">No confirmed shipments yet.</div>'}
+document.getElementById("shippingSearch")?.addEventListener("input",renderShippingHistory);
+function renderReceipt(sale,targetId="receipt"){const container=document.getElementById(targetId);container.innerHTML=`<div class="receipt"><h2>${escapeHTML(shopName)}</h2><p style="text-align:center">SALES RECEIPT</p><hr><p>Receipt: ${escapeHTML(sale.receipt)}</p><p>Date: ${new Date(sale.createdAt).toLocaleString()}</p><hr>${sale.items.map(item=>`<div class="receipt-line"><span>${escapeHTML(item.name)} x${item.quantity}</span><span>${money(item.subtotal)}</span></div>`).join("")}<hr><div class="receipt-line"><span>Subtotal</span><span>${money(sale.subtotal??sale.total)}</span></div>${Number(sale.discount||0)>0?`<div class="receipt-line"><span>Discount</span><span>−${money(sale.discount)}</span></div>`:""}<div class="receipt-line"><strong>Total</strong><strong>${money(sale.total)}</strong></div><div class="receipt-line"><span>Paid</span><span>${money(sale.paid)}</span></div><div class="receipt-line"><span>Change</span><span>${money(sale.change)}</span></div><hr><p style="text-align:center">Thank you for shopping with us!</p><div class="actions"><button class="primary" onclick="window.print()">🖨 Print Receipt</button>${targetId==="receipt"?'<button onclick="startNextSale()">＋ New Sale</button>':'<button onclick="closeHistoryReceipt()">Close</button>'}</div></div>`;container.classList.remove("hidden")}
+function closeReceipt(){document.getElementById("receipt").classList.add("hidden")}
+function startNextSale(){cart=[];scannedSaleProductId=null;hideSaleSearch(true);document.getElementById("amountPaid").value="";document.getElementById("barcodeInput").value="";document.getElementById("receipt").classList.add("hidden");document.getElementById("saleCartCard").classList.remove("hidden");renderCart();document.getElementById("barcodeInput").focus()}
+let scannerVideoTrack=null,scannerTorchOn=false;
+async function startScanner(){if(!("BarcodeDetector"in window))return notify("Camera barcode scanning is not supported by this browser. Use manual barcode input or a USB scanner.");try{const video=document.getElementById("scanner"),stage=document.getElementById("scannerStage");scannerStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}}});scannerVideoTrack=scannerStream.getVideoTracks()[0]||null;video.srcObject=scannerStream;stage.classList.remove("hidden");video.style.filter="brightness(1.1)";document.getElementById("scannerBrightness").value=110;scannerTorchOn=false;document.getElementById("torchToggle").textContent="🔦 Flashlight: Off";await video.play().catch(()=>{});const detector=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e","code_128","qr_code"]});let lastCameraCode="",emptyCameraFrames=0;const scan=async()=>{if(!scannerStream)return;try{const codes=await detector.detect(video);if(codes.length){emptyCameraFrames=0;const code=String(codes[0].rawValue||"");if(code&&code!==lastCameraCode){lastCameraCode=code;document.getElementById("barcodeInput").value=code;await addBarcode(true)}}else{emptyCameraFrames++;if(emptyCameraFrames>=3){lastCameraCode="";emptyCameraFrames=0}}}catch(error){}if(scannerStream)requestAnimationFrame(scan)};video.onloadedmetadata=scan}catch(error){notify("Camera permission denied or unavailable.")}}
+async function toggleScannerTorch(){if(!scannerVideoTrack)return notify("Start the camera first.");const capabilities=scannerVideoTrack.getCapabilities?.()||{};if(!capabilities.torch)return notify("Flashlight control is not supported by this camera. Use Preview light below.");try{scannerTorchOn=!scannerTorchOn;await scannerVideoTrack.applyConstraints({advanced:[{torch:scannerTorchOn}]});document.getElementById("torchToggle").textContent="🔦 Flashlight: "+(scannerTorchOn?"On":"Off")}catch(error){scannerTorchOn=!scannerTorchOn;notify("Could not change the camera flashlight.")}}
+function adjustScannerBrightness(value){const video=document.getElementById("scanner");if(video)video.style.filter=`brightness(${Number(value)/100})`}
+function stopScanner(){if(scannerVideoTrack&&scannerTorchOn){scannerVideoTrack.applyConstraints({advanced:[{torch:false}]}).catch(()=>{})}if(scannerStream){scannerStream.getTracks().forEach(track=>track.stop());scannerStream=null}scannerVideoTrack=null;scannerTorchOn=false;const stage=document.getElementById("scannerStage"),video=document.getElementById("scanner");if(video)video.srcObject=null;if(stage)stage.classList.add("hidden")}
+async function startProductScanner(){if(!("BarcodeDetector" in window))return notify("This browser does not support camera barcode scanning. You can still type the barcode.");try{const video=document.getElementById("productScanner");productScannerStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}}});video.srcObject=productScannerStream;video.classList.remove("hidden");const detector=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e","code_128","code_39","itf"]});const scan=async()=>{if(!productScannerStream)return;try{const codes=await detector.detect(video);if(codes.length){document.getElementById("pBarcode").value=codes[0].rawValue;playAppSound("scan");vibrateOnScan();notify("Product barcode captured. You can now save the product.");stopProductScanner();return}}catch(e){}if(productScannerStream)requestAnimationFrame(scan)};video.onloadedmetadata=scan}catch(error){notify("Camera permission denied or unavailable.")}}
+function stopProductScanner(){if(productScannerStream){productScannerStream.getTracks().forEach(track=>track.stop());productScannerStream=null}const video=document.getElementById("productScanner");if(video){video.srcObject=null;video.classList.add("hidden")}}
+
+async function renderHistory(){const sales=await getSales(),search=document.getElementById("historySearch").value.toLowerCase(),filtered=sales.filter(s=>(s.receipt||"").toLowerCase().includes(search)).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)),container=document.getElementById("salesHistory");if(!filtered.length){container.innerHTML='<div class="empty">No sales found.</div>';return}container.innerHTML=filtered.map(s=>`<div class="card"><div class="row"><strong>${escapeHTML(s.receipt)}</strong><strong>${money(s.total)}</strong></div><small>${new Date(s.createdAt).toLocaleString()}</small><p>${s.items.length} product types</p><button onclick="showSavedReceipt('${s.id}')">View Receipt</button></div>`).join("")}
+async function showSavedReceipt(id){const sale=(await getSales()).find(s=>s.id===id);if(!sale)return;renderReceipt(sale,"historyReceiptContent");document.getElementById("historyReceiptModal").classList.remove("hidden");}
+function closeHistoryReceipt(){document.getElementById("historyReceiptModal").classList.add("hidden");document.getElementById("historyReceiptContent").innerHTML="";}
+document.getElementById("historySearch").addEventListener("input",renderHistory);
+document.addEventListener("keydown",event=>{if(event.key==="Escape")closeHistoryReceipt()});
+
+async function refreshDashboard(){
+ const products=await getProducts(),sales=await getSales(),now=new Date(),todayKey=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0"),todaySales=sales.filter(s=>{const d=new Date(s.createdAt);return Number.isFinite(d.getTime())&&d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")===todayKey;});
+ const income=todaySales.reduce((sum,s)=>sum+Number(s.total||0),0);
+ document.getElementById("productCount").textContent=products.length;document.getElementById("saleCount").textContent=sales.length;
+ document.getElementById("todayRevenue").textContent=money(income);document.getElementById("lowStock").textContent=products.filter(p=>p.quantity<=p.minimum).length;
+ updateIncomeProgress(income);
+ document.getElementById("recentSales").innerHTML=sales.slice().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,5).map(s=>`<div class="product"><div><strong>${escapeHTML(s.receipt)}</strong><small>${new Date(s.createdAt).toLocaleString()}</small></div><strong>${money(s.total)}</strong></div>`).join("")||'<div class="empty">No transactions yet.</div>';
+ document.getElementById("stockAlerts").innerHTML=products.filter(p=>p.quantity<=p.minimum).map(p=>`<div class="product"><strong>${escapeHTML(p.name)}</strong><span style="color:var(--red)">Stock: ${p.quantity}</span></div>`).join("")||'<div class="empty">All products have sufficient stock.</div>';
+}
+function updateIncomeProgress(income){const target=Math.max(1,Number(dailyTarget)||100000),percent=Math.min(100,(income/target)*100),bar=document.getElementById("dailyIncomeBar"),reached=income>=target;document.getElementById("dailyIncomeAmount").textContent=money(income);document.getElementById("dailyIncomePercent").textContent=Math.floor(percent)+"% "+t("percent");document.getElementById("dailyTargetLabel").textContent=t("target")+": "+money(target);bar.style.width=percent+"%";bar.classList.toggle("reached",reached);document.getElementById("targetReachedMessage").classList.toggle("hidden",!reached)}
+document.getElementById("expenseDate").value=new Date().toISOString().slice(0,10);
+function toggleExpenseForm(force){const form=document.getElementById("expenseForm"),button=document.getElementById("toggleExpenseFormButton");const show=typeof force==="boolean"?force:form.classList.contains("hidden");form.classList.toggle("hidden",!show);button.textContent=show?"✕ Close Expense Form":"＋ Add Record Shop Expenses";if(show)document.getElementById("expenseCategory").focus()}
+document.getElementById("expenseForm").addEventListener("submit",async event=>{event.preventDefault();if(currentRole!=="admin")return notify("Administrator access required.");const description=document.getElementById("expenseName").value.trim(),category=document.getElementById("expenseCategory").value,name=description?category+" — "+description:category,amount=Number(document.getElementById("expenseAmount").value),date=document.getElementById("expenseDate").value;if(!category||!Number.isFinite(amount)||amount<=0||!date)return notify("Enter a valid category, amount and date.");await dbPut("expenses",{id:newId(),name,category,description,amount,date,createdAt:new Date().toISOString()});event.target.reset();document.getElementById("expenseDate").value=new Date().toISOString().slice(0,10);toggleExpenseForm(false);notify("Expense saved.");await renderReports()});
+async function deleteExpense(id){if(currentRole!=="admin")return notify("Administrator access required.");if(!confirm("Delete this expense record?"))return;await dbDelete("expenses",id);notify("Expense deleted.");await renderReports()}
+async function renderExpenses(){const expenses=(await getExpenses()).sort((a,b)=>(b.date||"").localeCompare(a.date||""));document.getElementById("expenseList").innerHTML=expenses.map(e=>`<div class="product"><div><strong>${escapeHTML(e.name)}</strong><small>${escapeHTML(e.date||"")}</small></div><div><strong>${money(e.amount)}</strong><div class="actions"><button class="danger" onclick="deleteExpense('${e.id}')">Delete</button></div></div></div>`).join("")||`<div class="empty">${t("noExpenses")}</div>`}
+async function renderReports(){const [sales,expenses]=await Promise.all([getSales(),getExpenses()]);let revenue=0,profit=0,quantity=0;const best={};sales.forEach(s=>{revenue+=Number(s.total||0);(s.items||[]).forEach(item=>{quantity+=Number(item.quantity||0);profit+=(Number(item.price||0)-Number(item.purchase||0))*Number(item.quantity||0);best[item.name]=(best[item.name]||0)+Number(item.quantity||0)})});const expenseTotal=expenses.reduce((sum,e)=>sum+Number(e.amount||0),0);document.getElementById("reportRevenue").textContent=money(revenue);document.getElementById("reportProfit").textContent=money(profit);document.getElementById("reportExpenses").textContent=money(expenseTotal);document.getElementById("reportNetProfit").textContent=money(profit-expenseTotal);document.getElementById("itemsSold").textContent=quantity;document.getElementById("reportTransactions").textContent=sales.length;document.getElementById("bestSellers").innerHTML=Object.entries(best).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([name,count])=>`<div class="product"><strong>${escapeHTML(name)}</strong><strong>${count} sold</strong></div>`).join("")||'<div class="empty">No sales data.</div>';await renderExpenses()}
+async function exportExpenses(){const expenses=await getExpenses();let csv="Date,Description,Amount,Currency\n";expenses.forEach(e=>{const fields=[e.date,e.name,e.amount,currency];csv+=fields.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")+"\n"});downloadFile(csv,"shopscan-expenses.csv","text/csv")}
+async function exportData(){const sales=await getSales();let csv="Receipt,Date,Product,Quantity,Price,Subtotal\n";sales.forEach(s=>s.items.forEach(item=>{const fields=[s.receipt,s.createdAt,item.name,item.quantity,item.price,item.subtotal];csv+=fields.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")+"\n"}));downloadFile(csv,"shopscan-sales.csv","text/csv")}
+function downloadFile(content,name,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+
+async function readMainSettings(){return new Promise((resolve,reject)=>{const request=storeData("settings").get("main");request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)})}
+async function saveSettings(){currency=document.getElementById("settingCurrency").value;await persistSettings();notify("Settings saved.");await refreshDashboard()}
+async function persistSettings(){const old=await readMainSettings()||{};await dbPut("settings",{...old,id:"main",shopName,currency,dailyTarget,language,theme,appPrefs})}
+async function saveShopName(){const value=document.getElementById("settingShopName").value.trim();if(!value)return notify("Enter a shop name.");shopName=value;await persistSettings();renderShopName();document.getElementById("shopNameEditor").classList.add("hidden");notify("Shop name saved.")}
+function editShopName(){document.getElementById("settingShopName").value=shopName;document.getElementById("shopNameEditor").classList.remove("hidden");go("settings");document.getElementById("settingShopName").focus()}
+function renderShopName(){const el=document.getElementById("shopName");el.textContent=shopName;el.classList.remove("hidden")}
+async function saveDailyTarget(){if(currentRole!=="admin")return notify("Administrator access required.");const input=document.getElementById("dailyTargetInput"),value=Number(input.value);if(!input.value.trim()||!Number.isFinite(value)||value<=0)return notify("Enter a daily target greater than zero.");dailyTarget=value;await persistSettings();const saved=await readMainSettings();dailyTarget=Number(saved?.dailyTarget)||value;input.value=dailyTarget;await refreshDashboard();notify("Daily income target saved: "+money(dailyTarget))}
+async function loadSettings(){const settings=await readMainSettings();if(settings){shopName=settings.shopName||"My Shop";currency=settings.currency||"SSP";dailyTarget=Number(settings.dailyTarget)>0?Number(settings.dailyTarget):100000;language=settings.language||"en";theme=localStorage.getItem("shopscan_theme")||settings.theme||"light";language=settings.language||localStorage.getItem("shopscan_language")||"en";appPrefs={...appPrefs,...(settings.appPrefs||{})}}document.getElementById("settingShopName").value=shopName;document.getElementById("settingCurrency").value=currency;document.getElementById("dailyTargetInput").value=dailyTarget;document.getElementById("languageSelect").value=language;document.getElementById("themeSelect").value=theme;changeTextSize(0);document.getElementById("soundLevel").value=appPrefs.soundLevel;document.getElementById("soundEnabled").checked=appPrefs.soundEnabled;document.getElementById("vibrationEnabled").checked=appPrefs.vibrationEnabled;document.getElementById("vibrationLevel").value=appPrefs.vibrationLevel;updateSoundLabel();document.getElementById("appearanceSummary").textContent="Text "+appPrefs.textScale+"% · Sound "+(appPrefs.soundEnabled?appPrefs.soundLevel+"%":"Off")+" · Vibration "+(appPrefs.vibrationEnabled?appPrefs.vibrationLevel+"%":"Off");document.getElementById("appearanceEditor").classList.add("hidden");document.getElementById("appearanceSaved").classList.remove("hidden");renderShopName();document.getElementById("shopNameEditor").classList.add("hidden");await syncAdminSecurityEditor();setTheme(theme)}
+async function exportBackup(){if(currentRole!=="admin")return notify("Administrator access required.");const data={products:await getProducts(),sales:await getSales(),expenses:await getExpenses(),shipments:await getShipments(),settings:{shopName,currency,dailyTarget,language,theme}};downloadFile(JSON.stringify(data,null,2),"shopscan-backup.json","application/json")}
+async function restoreBackup(){if(currentRole!=="admin")return notify("Administrator access required.");const file=document.getElementById("backupFile").files[0];if(!file)return notify("Choose a backup file first.");try{const data=JSON.parse(await file.text());if(!Array.isArray(data.products)||!Array.isArray(data.sales))throw new Error("Invalid backup.");const tx=database.transaction(["products","sales","settings","expenses","shipments"],"readwrite"),products=tx.objectStore("products"),sales=tx.objectStore("sales"),expenses=tx.objectStore("expenses"),shipments=tx.objectStore("shipments");products.clear();sales.clear();expenses.clear();shipments.clear();data.products.forEach(p=>products.put(p));data.sales.forEach(s=>sales.put(s));(Array.isArray(data.expenses)?data.expenses:[]).forEach(e=>expenses.put(e));(Array.isArray(data.shipments)?data.shipments:[]).forEach(sh=>shipments.put(sh));if(data.settings)tx.objectStore("settings").put({id:"main",...data.settings});tx.oncomplete=async()=>{await loadSettings();applyTranslations();await refreshDashboard();notify("Backup restored successfully.")};tx.onerror=()=>notify("Backup restoration failed.")}catch(error){notify("Invalid backup file.")}}
+
+async function renderSaleProducts(){
+ const products=await getProducts(),input=document.getElementById("saleSearch"),search=input.value.trim().toLowerCase(),searchMode=!document.getElementById("saleSearchPanel").classList.contains("hidden"),container=document.getElementById("saleProductList");
+ let match=null;
+ if(searchMode){
+  if(!search){container.innerHTML='<div class="empty">Type a product name to find one item.</div>';return}
+  const available=products.filter(p=>Number(p.quantity)>0);
+  match=available.find(p=>(p.name||"").trim().toLowerCase()===search)||available.find(p=>String(p.barcode||"").trim()===search)||available.find(p=>(p.name||"").toLowerCase().startsWith(search))||available.find(p=>(p.name||"").toLowerCase().includes(search))||available.find(p=>String(p.barcode||"").includes(search));
+ }else if(scannedSaleProductId){match=products.find(p=>String(p.id)===String(scannedSaleProductId))||null}
+ if(!searchMode&&!scannedSaleProductId){container.innerHTML="";return}
+ container.innerHTML=match?`<div class="product"><div><strong>${escapeHTML(match.name)}</strong><small>Stock: ${Number(match.quantity)||0}</small></div><strong>${money(match.price)}</strong><button type="button" class="primary" onclick="addProductToCart('${String(match.id).replace(/'/g,"\\'")}')">Add</button></div>`:'<div class="empty">No matching product found.</div>';
+}
+async function addProductToCart(id){const product=(await getProducts()).find(p=>String(p.id)===String(id));if(product){startNextSaleIfNeeded();await addToCart(product);if(scannedSaleProductId===id)scannedSaleProductId=null;hideSaleSearch(true);await renderSaleProducts()}}
+function hideSaleSearch(clear=true){const input=document.getElementById("saleSearch"),panel=document.getElementById("saleSearchPanel"),button=document.getElementById("saleSearchToggle");if(clear)input.value="";panel.classList.add("hidden");button.setAttribute("aria-expanded","false");document.getElementById("saleProductList").innerHTML=""}
+function toggleSaleSearch(){const panel=document.getElementById("saleSearchPanel"),input=document.getElementById("saleSearch"),button=document.getElementById("saleSearchToggle"),opening=panel.classList.contains("hidden");if(opening){panel.classList.remove("hidden");scannedSaleProductId=null;input.value="";button.setAttribute("aria-expanded","true");input.focus();document.getElementById("saleProductList").innerHTML='<div class="empty">Type a product name to find one item.</div>'}else{hideSaleSearch(true)} }
+document.getElementById("saleSearch").addEventListener("input",renderSaleProducts);
+async function refreshPage(page){if(updateRequired)return;if(page==="dashboard")await refreshDashboard();if(page==="products")await renderProducts();if(page==="sell")await renderSaleProducts();if(page==="history")await renderHistory();if(page==="shippingHistory")await renderShippingHistory();if(page==="reports")await renderReports()}
+function compareVersions(a,b){const aa=String(a||"0").split(".").map(Number),bb=String(b||"0").split(".").map(Number);for(let i=0;i<Math.max(aa.length,bb.length);i++){const x=aa[i]||0,y=bb[i]||0;if(x>y)return 1;if(x<y)return -1}return 0}
+let updateCheckInProgress=false,updateRequired=false,lastUpdateCheckSucceeded=false;
+async function checkForForcedUpdate(){
+ if(updateCheckInProgress)return updateRequired;
+ if(!navigator.onLine)return false;
+ updateCheckInProgress=true;
+ try{
+  const response=await fetch(UPDATE_CONFIG_URL+(UPDATE_CONFIG_URL.includes("?")?"&":"?")+"_="+Date.now(),{cache:"no-store",headers:{"Cache-Control":"no-cache"}});
+  if(!response.ok)throw new Error("Update server returned HTTP "+response.status);
+  const config=await response.json();
+  const minimum=String(config.minimumVersion||config.version||"").trim();
+  if(!/^\d+(\.\d+){0,3}$/.test(minimum))throw new Error("The version.json file has no valid version number.");
+  lastUpdateCheckSucceeded=true;
+  if(compareVersions(APP_VERSION,minimum)<0){
+   updateRequired=true;requiredUpdateUrl=String(config.url||config.downloadUrl||"").trim();
+   document.getElementById("forceUpdateMessage").textContent="Version "+minimum+" is required. This app is version "+APP_VERSION+". Update ShopScan POS before continuing.";
+   const button=document.getElementById("forceUpdateButton");
+   button.disabled=!/^https:\/\//i.test(requiredUpdateUrl)||requiredUpdateUrl.includes("YOUR-");
+   button.textContent=button.disabled?"Update link not configured":"Update ShopScan POS";
+   document.getElementById("forceUpdateScreen").classList.remove("hidden");
+   return true;
+  }
+  updateRequired=false;document.getElementById("forceUpdateScreen").classList.add("hidden");return false;
+ }catch(error){
+  lastUpdateCheckSucceeded=false;
+  console.warn("Update check could not be completed. Offline-first mode remains available.",error);
+  return false;
+ }finally{updateCheckInProgress=false}
+}
+async function manualUpdateCheck(){if(!navigator.onLine)return notify("Connect to the internet to check for updates. Your local shop data remains available offline.");notify("Checking for updates…");const required=await checkForForcedUpdate();if(required)return;if(lastUpdateCheckSucceeded)notify("You are using the latest available version ("+APP_VERSION+").");else notify("Could not verify the update server. Check your internet connection and version.json file.")}
+function openRequiredUpdate(){if(/^https:\/\//i.test(requiredUpdateUrl)&&!requiredUpdateUrl.includes("YOUR-"))window.location.href=requiredUpdateUrl}
+function updateNetwork(){const online=navigator.onLine,status=document.getElementById("networkStatus");status.textContent=online?"● ONLINE":"● OFFLINE";status.classList.toggle("offline",!online);document.getElementById("footerStatus").textContent=online?"Local database ready":"Working offline";if(online)checkForForcedUpdate()}
+window.addEventListener("online",updateNetwork);window.addEventListener("offline",updateNetwork);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&navigator.onLine)checkForForcedUpdate()});
+window.addEventListener("online",updateNetwork);window.addEventListener("offline",updateNetwork);
+
+/* Local administrator protection. This is a device-level interface lock, not server-side authorization. */
+function makeSalt(){const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);return Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("")}
+async function hashLocalSecret(secret,salt){if(!crypto.subtle)throw new Error("Secure password storage requires HTTPS in a modern browser.");const enc=new TextEncoder(),key=await crypto.subtle.importKey("raw",enc.encode(String(secret)),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:enc.encode(salt),iterations:120000,hash:"SHA-256"},key,256);return Array.from(new Uint8Array(bits),b=>b.toString(16).padStart(2,"0")).join("")}
+async function syncAdminSecurityEditor(){const settings=await readMainSettings()||{},configured=!!settings.adminSecurity?.passwordHash;document.getElementById("adminSecurityEditArea").classList.toggle("hidden",configured);document.getElementById("adminSecuritySaved").classList.toggle("hidden",!configured);}
+function editAdminSecurity(){if(currentRole!=="admin")return notify("Administrator access required.");document.getElementById("adminSecuritySaved").classList.add("hidden");document.getElementById("adminSecurityEditArea").classList.remove("hidden");}
+async function saveAdminSecurity(){if(currentRole!=="admin")return notify("Administrator access required.");const password=document.getElementById("adminNewPassword").value,answer=document.getElementById("adminRecoveryAnswer").value.trim().toLowerCase();if(password.length<8)return notify("Administrator password must be at least 8 characters.");if(answer.length<2)return notify("Enter a recovery answer.");try{const passwordSalt=makeSalt(),answerSalt=makeSalt(),passwordHash=await hashLocalSecret(password,passwordSalt),answerHash=await hashLocalSecret(answer,answerSalt),old=await readMainSettings()||{};await dbPut("settings",{...old,id:"main",adminSecurity:{passwordSalt,passwordHash,answerSalt,answerHash}});document.getElementById("adminNewPassword").value="";document.getElementById("adminRecoveryAnswer").value="";document.getElementById("adminSecurityEditArea").classList.add("hidden");document.getElementById("adminSecuritySaved").classList.remove("hidden");notify("Administrator password and recovery answer saved on this device.")}catch(e){notify(e.message||"Could not save administrator security.")}}
+function toggleAdminRecovery(){const panel=document.getElementById("adminRecoveryPanel"),button=document.getElementById("adminForgotToggle"),opening=panel.classList.contains("hidden");panel.classList.toggle("hidden",!opening);button.setAttribute("aria-expanded",String(opening));if(opening)document.getElementById("adminRecoveryInput").focus();else{document.getElementById("adminRecoveryInput").value="";document.getElementById("adminResetPassword").value=""}}
+async function recoverAdminPassword(){const answer=document.getElementById("adminRecoveryInput").value.trim().toLowerCase(),password=document.getElementById("adminResetPassword").value;if(!answer||password.length<8)return notify("Enter your recovery answer and a new password of at least 8 characters.");try{const old=await readMainSettings()||{},sec=old.adminSecurity;if(!sec)return notify("No recovery answer has been configured yet.");const answerHash=await hashLocalSecret(answer,sec.answerSalt);if(answerHash!==sec.answerHash)return notify("The recovery answer does not match.");const passwordSalt=makeSalt(),passwordHash=await hashLocalSecret(password,passwordSalt);await dbPut("settings",{...old,id:"main",adminSecurity:{...sec,passwordSalt,passwordHash}});currentRole="admin";localStorage.setItem("shopscan_role","admin");document.getElementById("settingRole").value="admin";applyRole();document.getElementById("adminRecoveryInput").value="";document.getElementById("adminResetPassword").value="";document.getElementById("adminRecoveryPanel").classList.add("hidden");document.getElementById("adminForgotToggle").setAttribute("aria-expanded","false");notify("Administrator password reset successfully.")}catch(e){notify(e.message||"Password recovery failed.")}}
+
+/* Supabase authentication: Google OAuth, email OTP, password sign-in and recovery */
+function authMessage(message){document.getElementById("authStatus").textContent=message}
+function showAuth(){if(offlineMode)return;document.getElementById("authScreen").classList.remove("hidden")}
+function hideAuth(){document.getElementById("authScreen").classList.add("hidden")}
+function continueOffline(){offlineMode=true;hideAuth();notify("Offline mode enabled. Data stays on this device.")}
+async function signInGoogle(){if(!supabaseClient)return authMessage("Supabase client failed to load. Check your internet connection.");try{authMessage("Opening Google sign-in…");const {error}=await supabaseClient.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.href}});if(error)throw error}catch(error){authMessage(error.message||"Google sign-in failed.")}}
+async function sendEmailCode(){if(!supabaseClient)return authMessage("Supabase client unavailable.");const email=document.getElementById("authEmail").value.trim();if(!email)return authMessage("Enter your email address.");try{const {error}=await supabaseClient.auth.signInWithOtp({email,options:{shouldCreateUser:true}});if(error)throw error;authMode="otp";document.getElementById("otpWrap").classList.remove("hidden");document.getElementById("authMainButton").textContent="Verify 6-digit code";document.getElementById("authMainButton").onclick=verifyEmailCode;authMessage("A 6-digit code has been sent to "+email+". Check your inbox.")}catch(error){authMessage(error.message||"Could not send the email code.")}}
+async function verifyEmailCode(){const email=document.getElementById("authEmail").value.trim(),token=document.getElementById("authOtp").value.trim();if(!/^\d{6}$/.test(token))return authMessage("Enter the 6-digit code.");try{const {data,error}=await supabaseClient.auth.verifyOtp({email,token,type:"email"});if(error)throw error;authUser=data.user;offlineMode=false;hideAuth();updateAccountLabel();await syncAccountData();notify("Signed in successfully.")}catch(error){authMessage(error.message||"Code verification failed.")}}
+function showSignUp(){authMode="signup";document.getElementById("passwordWrap").classList.remove("hidden");document.getElementById("otpWrap").classList.add("hidden");document.getElementById("authMainButton").textContent="Create account";document.getElementById("authMainButton").onclick=signUpWithPassword;document.getElementById("passwordLoginButton").classList.remove("hidden");authMessage("Create an account using your email and a password of at least 8 characters.")}
+async function signUpWithPassword(){const email=document.getElementById("authEmail").value.trim(),password=document.getElementById("authPassword").value;if(!email||password.length<8)return authMessage("Enter a valid email and password with at least 8 characters.");try{const {data,error}=await supabaseClient.auth.signUp({email,password});if(error)throw error;if(data.session){authUser=data.user;hideAuth();updateAccountLabel();await syncAccountData()}else authMessage("Account created. Check your email for the confirmation code or link, then sign in.")}catch(e){authMessage(e.message||"Account creation failed.")}}
+function showPasswordLogin(){authMode="password";document.getElementById("passwordWrap").classList.remove("hidden");document.getElementById("otpWrap").classList.add("hidden");document.getElementById("authMainButton").textContent="Sign in";document.getElementById("authMainButton").onclick=passwordLogin;document.getElementById("passwordLoginButton").classList.add("hidden");authMessage("Enter your email and password.")}
+async function passwordLogin(){const email=document.getElementById("authEmail").value.trim(),password=document.getElementById("authPassword").value;if(!email||!password)return authMessage("Enter your email and password.");try{const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)throw error;authUser=data.user;offlineMode=false;hideAuth();updateAccountLabel();await syncAccountData();notify("Signed in successfully.")}catch(error){authMessage(error.message||"Sign-in failed.")}}
+async function startForgotPassword(){
+ const email=document.getElementById("authEmail").value.trim();
+ if(!email)return authMessage("Enter your email first.");
+ if(!supabaseClient)return authMessage("Supabase client unavailable.");
+ try{
+  const {error}=await supabaseClient.auth.resetPasswordForEmail(email);
+  if(error)throw error;
+  authMode="recovery";
+  document.getElementById("otpWrap").classList.remove("hidden");
+  document.getElementById("newPasswordWrap").classList.remove("hidden");
+  document.getElementById("passwordWrap").classList.add("hidden");
+  document.getElementById("authMainButton").textContent="Verify code and reset password";
+  document.getElementById("authMainButton").onclick=verifyRecoveryCode;
+  authMessage("A password recovery email has been sent. Enter its 6-digit recovery code and choose a new password. Your Supabase recovery email template must contain {{ .Token }}.");
+ }catch(error){authMessage(error.message||"Could not send password recovery email.")}
+}
+async function verifyRecoveryCode(){
+ const email=document.getElementById("authEmail").value.trim();
+ const token=document.getElementById("authOtp").value.trim();
+ const password=document.getElementById("newPassword").value;
+ if(!/^\d{6}$/.test(token))return authMessage("Enter the 6-digit recovery code.");
+ if(!password||password.length<6)return authMessage("Choose a password with at least 6 characters.");
+ try{
+  const {error:verifyError}=await supabaseClient.auth.verifyOtp({email,token,type:"recovery"});
+  if(verifyError)throw verifyError;
+  const {data,error}=await supabaseClient.auth.updateUser({password});
+  if(error)throw error;
+  authUser=data.user;offlineMode=false;hideAuth();updateAccountLabel();
+  notify("Password updated successfully.");
+ }catch(error){authMessage(error.message||"Password recovery failed. Check the code and try again.")}
+}
+async function logoutUser(){if(supabaseClient){try{await supabaseClient.auth.signOut()}catch(e){}}authUser=null;offlineMode=false;document.getElementById("accountEmail").textContent="Not signed in to Supabase";showAuth()}
+function updateAccountLabel(){document.getElementById("accountEmail").textContent=authUser?.email||"Signed in with Google or email"}
+const CLOUD_STORES=["products","sales","settings","expenses","shipments"];
+async function syncLocalDataToCloud(){if(!supabaseClient||!authUser||!navigator.onLine)return false;for(const store of CLOUD_STORES){const rows=await dbGetAll(store);if(!rows.length)continue;const payload=rows.map(row=>({user_id:authUser.id,store_name:store,record_id:String(row.id),payload:row,updated_at:new Date().toISOString()}));const {error}=await supabaseClient.from("shopscan_user_data").upsert(payload,{onConflict:"user_id,store_name,record_id"});if(error)throw error}return true}
+async function syncCloudDataToLocal(){if(!supabaseClient||!authUser||!navigator.onLine)return false;for(const store of CLOUD_STORES){const {data,error}=await supabaseClient.from("shopscan_user_data").select("record_id,payload").eq("user_id",authUser.id).eq("store_name",store);if(error)throw error;if(data?.length){await new Promise((resolve,reject)=>{const tx=database.transaction(store,"readwrite"),os=tx.objectStore(store);data.forEach(row=>os.put(row.payload));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error("Cloud restore aborted"))})}}return true}
+async function syncAccountData(){if(!authUser||!navigator.onLine)return;try{const {data,error}=await supabaseClient.from("shopscan_user_data").select("record_id").eq("user_id",authUser.id).limit(1);if(error)throw error;if(!data?.length){await syncLocalDataToCloud()}else{await syncCloudDataToLocal();await syncLocalDataToCloud()}await refreshDashboard();await renderCart();notify("Account data sync completed.")}catch(e){console.error("Account cloud sync:",e);notify("Signed in, but cloud sync needs setup or internet. Local data remains on this phone.")}}
+async function adminResetLocalApp(){
+ if(currentRole!=="admin")return notify("Only the administrator can reset shop data.");
+ if(!database||database.objectStoreNames.length===0)return notify("The local database is not ready. Restart ShopScan and try again.");
+ try{
+  const security=(await readMainSettings())?.adminSecurity;
+  if(security?.passwordHash){const password=prompt("Enter administrator password to reset shop data:");if(password===null)return;const hash=await hashLocalSecret(password,security.passwordSalt);if(hash!==security.passwordHash)return notify("Incorrect administrator password.");}
+  const answer=prompt("This will permanently clear local products, sales, expenses and shipments on this device. Type RESET to continue:");
+  if(answer!=="RESET")return notify("Reset cancelled.");
+  const stores=["products","sales","expenses","shipments"];
+  await new Promise((resolve,reject)=>{
+   let tx;try{tx=database.transaction(stores,"readwrite");stores.forEach(name=>tx.objectStore(name).clear());}
+   catch(error){reject(error);return;}
+   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("Database reset failed"));tx.onabort=()=>reject(tx.error||new Error("Database reset was cancelled"));
+  });
+  cart=[];scannedSaleProductId=null;
+  const paid=document.getElementById("amountPaid");if(paid)paid.value="";
+  const discount=document.getElementById("discountValue");if(discount)discount.value="0";
+  const receipt=document.getElementById("receipt");if(receipt){receipt.classList.add("hidden");receipt.innerHTML="";}
+  const historyReceipt=document.getElementById("historyReceiptModal");if(historyReceipt)historyReceipt.classList.add("hidden");
+  renderCart();await refreshDashboard();await renderHistory();
+  if(typeof renderReports==="function")await renderReports();
+  notify("Local shop data reset successfully. Your account's cloud backup was not deleted.");
+ }catch(e){console.error("Admin reset failed:",e);notify("Could not reset local data: "+(e?.message||"unknown database error"));}
+}
+async function initAuth(){if(!supabaseClient){authMessage("Supabase library unavailable. You can continue offline.");showAuth();return}try{const {data}=await supabaseClient.auth.getSession();authUser=data.session?.user||null;if(authUser){updateAccountLabel();hideAuth();syncAccountData().catch(console.error)}else showAuth();supabaseClient.auth.onAuthStateChange((event,session)=>{authUser=session?.user||null;if(authUser){offlineMode=false;updateAccountLabel();syncAccountData().catch(console.error);hideAuth()}else if(event==="SIGNED_OUT"&&!offlineMode)showAuth()})}catch(e){showAuth()}}
+
+async function startApp(){try{document.getElementById("appVersionLabel").textContent=APP_VERSION;const savedTheme=localStorage.getItem("shopscan_theme");if(savedTheme==="dark")document.body.classList.add("dark");const savedLanguage=localStorage.getItem("shopscan_language");if(savedLanguage)language=savedLanguage;const mustUpdate=await checkForForcedUpdate();if(mustUpdate)return;await openDatabase();await loadSettings();currentRole=localStorage.getItem("shopscan_role")||"admin";document.getElementById("settingRole").value=currentRole;applyRole();updateNetwork();applyTranslations();await refreshDashboard();renderCart();if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});if(navigator.storage?.estimate){const estimate=await navigator.storage.estimate();document.getElementById("storageInfo").textContent="Local storage used: "+Math.round((estimate.usage||0)/1024/1024)+" MB"}await initAuth();}catch(error){console.error(error);document.body.innerHTML="<h2>ShopScan database could not start.</h2><p>Please use a modern browser with IndexedDB enabled.</p>"}}
+startApp();
+/* Refresh daily figures when the calendar day changes and after returning to the app. */
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshDashboard().catch(console.error)});
+setInterval(()=>{const now=new Date();if(now.getHours()===0&&now.getMinutes()===0)refreshDashboard().catch(console.error)},60000);
+</script>
+</body>
+</html>
