@@ -56,7 +56,13 @@ footer{position:fixed;bottom:0;width:100%;background:var(--white);border-top:1px
 .auth-divider{display:flex;align-items:center;gap:10px;color:#8a978f;font-size:12px;margin:12px 0}.auth-divider:before,.auth-divider:after{content:"";height:1px;background:#e3eae5;flex:1}
 .auth-note{font-size:12px;color:#78877e}.auth-actions{display:grid;gap:9px}.google-btn{background:#fff;border:1px solid #dfe6e1;color:#29372f!important}
 @media(max-width:540px){.form-grid{grid-template-columns:1fr}.form-grid .full{grid-column:auto}header h2{font-size:17px}.cart-row{grid-template-columns:1fr auto auto auto}.cart-row .remove-cart{grid-column:4}.income-card{padding:17px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media print{body *{visibility:hidden}#receipt,#receipt *{visibility:visible}#receipt{position:absolute;top:0;left:0;width:100%}}
+@media print{
+ body *{visibility:hidden!important}
+ .receipt-print-area.printing,.receipt-print-area.printing *{visibility:visible!important}
+ .receipt-print-area.printing{display:block!important;position:absolute!important;left:0!important;top:0!important;width:100%!important;background:#fff!important;z-index:99999!important}
+ .receipt-print-area.printing .receipt{margin:0 auto!important;box-shadow:none!important;border:0!important}
+ .receipt-print-area.printing button{display:none!important}
+}
 [dir="rtl"]{direction:rtl}[dir="rtl"] .row,[dir="rtl"] .product,[dir="rtl"] header,[dir="rtl"] footer{direction:rtl}
 
 /* ===== ShopScan POS Premium visual refresh (styles only; app logic preserved) ===== */
@@ -153,7 +159,7 @@ body.dark .auth-panel h1,body.dark .auth-panel p,body.dark .auth-note{color:#e9f
 .receipt-modal.hidden{display:none!important}
 .receipt-modal-card{width:min(100%,520px);max-height:88vh;overflow:auto;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:18px;padding:14px;box-shadow:0 18px 55px rgba(0,0,0,.35)}
 .receipt-print-area .receipt{margin-top:12px}
-@media print{body *{visibility:hidden!important}.receipt-print-area,.receipt-print-area *{visibility:visible!important}.receipt-print-area{position:absolute!important;inset:0!important;width:100%!important;background:#fff!important}.receipt-print-area .receipt{margin:0 auto!important;box-shadow:none!important}}
+
 
 /* v2.4.2 New Sale workspace polish */
 .sale-find-card,.sale-cart-card{padding:clamp(17px,3vw,25px);border-radius:23px}
@@ -287,6 +293,7 @@ body.dark .sale-search-toggle{background:#20372b;border-color:#355443;color:#d9f
   <button type="button" id="completeSaleButton" class="primary sale-complete-button" onclick="completeSale()" data-i18n="completeSale">Complete Sale</button>
   <p class="sale-secure-note">Review the items and payment before completing this sale.</p>
  </div>
+ <div id="receipt" class="receipt-print-area hidden"></div>
 </section>
 
 <section id="history" class="page hidden"><h1 data-i18n="salesHistory">Sales History</h1><input id="historySearch" placeholder="Search receipt number..."><div id="salesHistory"></div>
@@ -330,12 +337,20 @@ body.dark .sale-search-toggle{background:#20372b;border-color:#355443;color:#d9f
  <div class="card"><h2>Phone Notifications</h2><p style="font-size:13px;color:var(--muted)">Allow ShopScan to show system notifications when this browser supports them.</p><button class="primary" onclick="enableNotifications()">Enable Phone Notifications</button><span id="notificationPermission" style="display:block;margin-top:8px;color:var(--muted);font-size:12px">Notification permission not checked.</span></div>
  <div class="card"><h2 data-i18n="accountSecurity">Account & Security</h2><p id="accountEmail" style="color:var(--muted)">Not signed in to Supabase</p><button onclick="logoutUser()" data-i18n="signOut">Sign out</button><p style="font-size:12px;color:var(--muted)" data-i18n="authNote">Google and email verification use Supabase Auth. Offline mode keeps local sales available on this device.</p></div>
  <div class="card"><h2 data-i18n="userInterface">User Interface</h2><label data-i18n="currentRole">Current Role (local demonstration only)</label><select id="settingRole"><option value="admin">Administrator</option><option value="salesperson">Salesperson</option></select><button onclick="changeRole()" data-i18n="changeRole">Change Role</button><p style="color:var(--muted);font-size:12px" data-i18n="roleWarning">This role selector is for testing the interface. It is not secure authorization.</p></div>
- <div class="card" data-admin-only><h2 data-i18n="dataManagement">Data Management</h2><button onclick="exportBackup()" data-i18n="exportBackup">Export Local Backup</button><label data-i18n="restoreBackup">Restore Backup</label><input type="file" id="backupFile" accept=".json"><button onclick="restoreBackup()" data-i18n="restoreData">Restore Data</button><hr><button type="button" class="danger" onclick="adminResetLocalApp()">Reset Shop Data (Admin Only)</button><p class="auth-note">This clears local products, sales, expenses and shipments on this device. Export a backup first.</p></div>
- <div class="card"><h2 data-i18n="appInformation">Application Information</h2><p>ShopScan POS</p><p>Version <strong id="appVersionLabel">2.4.2</strong></p><p style="font-size:12px;color:var(--muted)">Automatic update check enabled when online.</p><button type="button" onclick="manualUpdateCheck()">↻ Check for updates</button><p data-i18n="offlineDatabase">Offline-first local database</p><p id="storageInfo"></p></div>
+ <div class="card" data-admin-only><h2 data-i18n="dataManagement">Data Management</h2><button onclick="exportBackup()" data-i18n="exportBackup">Export Local Backup</button><label data-i18n="restoreBackup">Restore Backup</label><input type="file" id="backupFile" accept=".json"><button onclick="restoreBackup()" data-i18n="restoreData">Restore Data</button><hr><button type="button" class="danger" onclick="openAdminResetDialog()">Reset Shop Data (Admin Only)</button><p class="auth-note">This clears local products, sales, expenses and shipments on this device. Export a backup first.</p></div>
+ <div class="card"><h2 data-i18n="appInformation">Application Information</h2><p>ShopScan POS</p><p>Version <strong id="appVersionLabel">2.4.5</strong></p><p style="font-size:12px;color:var(--muted)">Automatic update check enabled when online.</p><button type="button" onclick="manualUpdateCheck()">↻ Check for updates</button><p data-i18n="offlineDatabase">Offline-first local database</p><p id="storageInfo"></p></div>
 </section>
+<div id="adminResetModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="adminResetTitle">
+ <div class="modal-panel"><h2 id="adminResetTitle">Reset Shop Data</h2>
+ <p>This removes local products, sales, expenses and shipments from this phone. Export a backup first. Your Supabase cloud copy is not deleted.</p>
+ <div id="resetPasswordWrap" class="hidden"><label for="resetAdminPassword">Administrator password</label><input id="resetAdminPassword" type="password" autocomplete="current-password" placeholder="Enter administrator password"></div>
+ <label for="resetConfirmText">Type RESET to confirm</label><input id="resetConfirmText" type="text" autocomplete="off" placeholder="RESET">
+ <div class="actions"><button type="button" class="danger" onclick="confirmAdminReset()">Reset Shop Data</button><button type="button" onclick="closeAdminResetDialog()">Cancel</button></div>
+ </div>
+</div>
 <div id="stockModal" class="modal hidden" role="dialog" aria-modal="true"><div class="modal-panel"><h2>Add Stock</h2><p id="stockProductName"></p><label>Quantity to add</label><input id="stockQuantityInput" type="number" min="1" step="1" value="1"><div class="actions"><button class="primary" onclick="saveStockModal()">Save Stock</button><button onclick="closeStockModal()">Cancel</button></div></div></div>
 <div id="productModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="productModalTitle"><div class="modal-panel"><h2 id="productModalTitle">Edit Product</h2><label>Product name</label><input id="modalProductName"><label>Barcode</label><input id="modalProductBarcode"><label>Category</label><input id="modalProductCategory"><label>Purchase price</label><input id="modalProductPurchase" type="number" min="0" step="any"><label>Selling price</label><input id="modalProductPrice" type="number" min="0.01" step="any"><label>Available stock</label><input id="modalProductQuantity" type="number" min="0" step="1"><label>Low stock alert</label><input id="modalProductMinimum" type="number" min="0" step="1"><div class="actions"><button class="primary" onclick="saveProductModal()">Save Changes</button><button onclick="closeProductModal()">Cancel</button></div></div></div>
-<div id="receipt" class="hidden"></div><div id="message" class="message hidden"></div>
+<div id="message" class="message hidden"></div>
 </main>
 <footer><span>ShopScan POS © 2026</span><span id="footerStatus">Local database ready</span></footer>
 <div id="forceUpdateScreen" class="hidden" style="position:fixed;inset:0;z-index:1000;background:linear-gradient(135deg,#0d3928,#137b52);color:white;display:flex;align-items:center;justify-content:center;padding:22px;text-align:center">
@@ -351,7 +366,7 @@ body.dark .sale-search-toggle{background:#20372b;border-color:#355443;color:#d9f
 
 /* Supabase project configuration supplied by the owner.
    Publishable/anon keys are intended for browser use. Never place service-role keys here. */
-const APP_VERSION="2.4.4";
+const APP_VERSION="2.4.5";
 const UPDATE_CONFIG_URL=new URL("version.json",window.location.href).href;
 let requiredUpdateUrl="";
 const SUPABASE_URL="https://nnbuetjgtejmyxctnsnl.supabase.co";
@@ -411,13 +426,14 @@ function notify(text){const box=document.getElementById("message");box.textConte
 async function enableNotifications(){if(!("Notification" in window)){document.getElementById("notificationPermission").textContent="This browser does not support system notifications.";return}try{const permission=await Notification.requestPermission();document.getElementById("notificationPermission").textContent=permission==="granted"?"Phone notifications are enabled.":permission==="denied"?"Notifications are blocked in browser settings.":"Notification permission was not granted.";if(permission==="granted")new Notification("ShopScan POS",{body:"Notifications are ready."})}catch(e){document.getElementById("notificationPermission").textContent="Could not enable notifications in this browser."}}
 function today(){return new Date().toDateString()}function newId(){return crypto.randomUUID?crypto.randomUUID():"id-"+Date.now()+"-"+Math.random().toString(16).slice(2)}
 
-async function go(page){if(updateRequired){document.getElementById("forceUpdateScreen").classList.remove("hidden");return}stopScanner();stopProductScanner();document.querySelectorAll(".page").forEach(section=>section.classList.add("hidden"));document.getElementById(page).classList.remove("hidden");document.querySelectorAll("nav button").forEach(button=>button.classList.toggle("active",button.dataset.page===page));refreshPage(page)}
+async function go(page){if(updateRequired){document.getElementById("forceUpdateScreen").classList.remove("hidden");return}if(page!=="sell"){const activeReceipt=document.getElementById("receipt");if(activeReceipt)activeReceipt.classList.add("hidden")}stopScanner();stopProductScanner();document.querySelectorAll(".page").forEach(section=>section.classList.add("hidden"));document.getElementById(page).classList.remove("hidden");document.querySelectorAll("nav button").forEach(button=>button.classList.toggle("active",button.dataset.page===page));refreshPage(page)}
 document.querySelectorAll("nav button").forEach(button=>button.addEventListener("click",()=>go(button.dataset.page)));
 
 function applyRole(){document.getElementById("roleLabel").textContent=currentRole.toUpperCase();const admin=currentRole==="admin";document.getElementById("productFormCard").classList.toggle("hidden",!admin);document.querySelectorAll('nav button[data-page="reports"]').forEach(button=>button.classList.toggle("hidden",!admin));document.querySelectorAll("[data-admin-only]").forEach(el=>el.classList.toggle("hidden",!admin));document.querySelectorAll('nav button[data-page="settings"]').forEach(button=>button.classList.remove("hidden"));}
 async function changeRole(){const selected=document.getElementById("settingRole").value;if(!["admin","salesperson"].includes(selected))return notify("Choose a valid role.");if(selected==="admin"&&currentRole!=="admin"){const security=(await readMainSettings())?.adminSecurity;if(security?.passwordHash){const attempt=prompt("Enter administrator password:");if(attempt===null)return;const hash=await hashLocalSecret(attempt,security.passwordSalt);if(hash!==security.passwordHash){document.getElementById("settingRole").value=currentRole;return notify("Incorrect administrator password.")}}else{notify("Set an administrator password in Settings before switching to Administrator.");document.getElementById("settingRole").value=currentRole;return}}currentRole=selected;localStorage.setItem("shopscan_role",currentRole);applyRole();document.getElementById("settingRole").value=currentRole;notify("Interface role changed to "+(currentRole==="admin"?"Administrator":"Salesperson")+".");}
 
-document.getElementById("productForm").addEventListener("submit",async event=>{event.preventDefault();if(currentRole!=="admin")return notify("Administrator access required.");const name=document.getElementById("pName").value.trim(),barcode=document.getElementById("pBarcode").value.trim(),products=await getProducts();if(barcode&&products.some(p=>p.barcode===barcode))return notify("This barcode already exists.");const product={id:newId(),name,barcode,category:document.getElementById("pCategory").value.trim()||"General",purchase:Number(document.getElementById("pPurchase").value||0),price:Number(document.getElementById("pPrice").value),quantity:Number(document.getElementById("pQuantity").value),minimum:Number(document.getElementById("pMinimum").value||5),createdAt:new Date().toISOString()};await dbPut("products",product);event.target.reset();document.getElementById("pQuantity").value=0;document.getElementById("pPurchase").value=0;document.getElementById("pMinimum").value=5;playAppSound("product");notify("Product saved successfully.");await refreshPage("products");await refreshDashboard()});async function renderProducts(){const products=await getProducts(),search=document.getElementById("productSearch").value.toLowerCase(),list=products.filter(p=>(p.name||"").toLowerCase().includes(search)||(p.barcode||"").includes(search)),container=document.getElementById("productList");if(!list.length){container.innerHTML='<div class="empty">No products found.</div>';return}container.innerHTML=list.map(p=>`<div class="product"><div><strong>${escapeHTML(p.name)}</strong><small>Barcode: ${escapeHTML(p.barcode||"None")}</small><small>${escapeHTML(p.category)}</small><small>Stock: ${p.quantity}</small></div><div><strong>${money(p.price)}</strong><small>Cost: ${money(p.purchase)}</small>${currentRole==="admin"?`<div class="actions"><button onclick="adjustStock('${p.id}',1)">+ Stock</button><button onclick="editProduct('${p.id}')">Edit</button><button class="danger" onclick="deleteProduct('${p.id}')">Delete</button></div>`:""}</div></div>`).join("")}
+document.getElementById("productForm").addEventListener("submit",async event=>{event.preventDefault();if(currentRole!=="admin")return notify("Administrator access required.");const name=document.getElementById("pName").value.trim(),barcode=document.getElementById("pBarcode").value.trim(),products=await getProducts();if(barcode&&products.some(p=>p.barcode===barcode))return notify("This barcode already exists.");const product={id:newId(),name,barcode,category:document.getElementById("pCategory").value.trim()||"General",purchase:Number(document.getElementById("pPurchase").value||0),price:Number(document.getElementById("pPrice").value),quantity:Number(document.getElementById("pQuantity").value),minimum:Number(document.getElementById("pMinimum").value||5),createdAt:new Date().toISOString()};await dbPut("products",product);event.target.reset();document.getElementById("pQuantity").value=0;document.getElementById("pPurchase").value=0;document.getElementById("pMinimum").value=5;playAppSound("product");notify("Product saved successfully.");await refreshPage("products");await refreshDashboard()});
+async function renderProducts(){const products=await getProducts(),search=document.getElementById("productSearch").value.toLowerCase(),list=products.filter(p=>(p.name||"").toLowerCase().includes(search)||(p.barcode||"").includes(search)),container=document.getElementById("productList");if(!list.length){container.innerHTML='<div class="empty">No products found.</div>';return}container.innerHTML=list.map(p=>`<div class="product"><div><strong>${escapeHTML(p.name)}</strong><small>Barcode: ${escapeHTML(p.barcode||"None")}</small><small>${escapeHTML(p.category)}</small><small>Stock: ${p.quantity}</small></div><div><strong>${money(p.price)}</strong><small>Cost: ${money(p.purchase)}</small>${currentRole==="admin"?`<div class="actions"><button onclick="adjustStock('${p.id}',1)">+ Stock</button><button onclick="editProduct('${p.id}')">Edit</button><button class="danger" onclick="deleteProduct('${p.id}')">Delete</button></div>`:""}</div></div>`).join("")}
 let editingProductId=null;
 async function editProduct(id){if(currentRole!=="admin")return notify("Admin access required.");const p=(await getProducts()).find(item=>item.id===id);if(!p)return;editingProductId=id;document.getElementById("modalProductName").value=p.name||"";document.getElementById("modalProductBarcode").value=p.barcode||"";document.getElementById("modalProductCategory").value=p.category||"General";document.getElementById("modalProductPurchase").value=Number(p.purchase||0);document.getElementById("modalProductPrice").value=Number(p.price||0);document.getElementById("modalProductQuantity").value=Number(p.quantity||0);document.getElementById("modalProductMinimum").value=Number(p.minimum??5);document.getElementById("productModal").classList.remove("hidden")}
 function closeProductModal(){document.getElementById("productModal").classList.add("hidden");editingProductId=null}
@@ -487,7 +503,19 @@ function startNextSaleIfNeeded(){document.getElementById("saleCartCard").classLi
 
 async function renderShippingHistory(){const shipments=(await getShipments()).sort((a,b)=>new Date(b.confirmedAt)-new Date(a.confirmedAt)),search=(document.getElementById("shippingSearch")?.value||"").toLowerCase(),filtered=shipments.filter(s=>(s.shipmentNo||"").toLowerCase().includes(search)||(s.status||"").toLowerCase().includes(search)||(s.buyer||"").toLowerCase().includes(search)||(s.seller||"").toLowerCase().includes(search)||(s.items||[]).some(i=>(i.name||"").toLowerCase().includes(search))),container=document.getElementById("shippingList");if(!container)return;container.innerHTML=filtered.map(s=>`<div class="card"><div class="row"><strong>${escapeHTML(s.shipmentNo)}</strong><strong>${escapeHTML(s.status||"Confirmed")}</strong></div><small>${new Date(s.confirmedAt).toLocaleString()}</small><p>Buyer: ${escapeHTML(s.buyer||"Not entered")} · Seller: ${escapeHTML(s.seller||"Not entered")}</p><div>${(s.items||[]).map(i=>`<div class="product"><span>${escapeHTML(i.name)} × ${i.quantity}</span><strong>${money(i.subtotal)}</strong></div>`).join("")}</div><div class="row"><strong>Total</strong><strong>${money(s.total)}</strong></div></div>`).join("")||'<div class="empty">No confirmed shipments yet.</div>'}
 document.getElementById("shippingSearch")?.addEventListener("input",renderShippingHistory);
-function renderReceipt(sale,targetId="receipt"){const container=document.getElementById(targetId);container.innerHTML=`<div class="receipt"><h2>${escapeHTML(shopName)}</h2><p style="text-align:center">SALES RECEIPT</p><hr><p>Receipt: ${escapeHTML(sale.receipt)}</p><p>Date: ${new Date(sale.createdAt).toLocaleString()}</p><hr>${sale.items.map(item=>`<div class="receipt-line"><span>${escapeHTML(item.name)} x${item.quantity}</span><span>${money(item.subtotal)}</span></div>`).join("")}<hr><div class="receipt-line"><span>Subtotal</span><span>${money(sale.subtotal??sale.total)}</span></div>${Number(sale.discount||0)>0?`<div class="receipt-line"><span>Discount</span><span>−${money(sale.discount)}</span></div>`:""}<div class="receipt-line"><strong>Total</strong><strong>${money(sale.total)}</strong></div><div class="receipt-line"><span>Paid</span><span>${money(sale.paid)}</span></div><div class="receipt-line"><span>Change</span><span>${money(sale.change)}</span></div><hr><p style="text-align:center">Thank you for shopping with us!</p><div class="actions"><button class="primary" onclick="window.print()">🖨 Print Receipt</button>${targetId==="receipt"?'<button onclick="startNextSale()">＋ New Sale</button>':'<button onclick="closeHistoryReceipt()">Close</button>'}</div></div>`;container.classList.remove("hidden")}
+function printShopScanReceipt(targetId="receipt"){
+ const target=document.getElementById(targetId);
+ if(!target)return notify("Receipt is not available to print.");
+ target.classList.add("printing");
+ const cleanup=()=>{target.classList.remove("printing");window.removeEventListener("afterprint",cleanup)};
+ window.addEventListener("afterprint",cleanup,{once:true});
+ setTimeout(()=>{try{window.print()}catch(e){cleanup();notify("Printing is not supported by this app view.")}},100);
+}
+function renderReceipt(sale,targetId="receipt"){
+ const container=document.getElementById(targetId);if(!container)return;
+ container.innerHTML=`<div class="receipt"><h2>${escapeHTML(shopName)}</h2><p style="text-align:center">SALES RECEIPT</p><hr><p>Receipt: ${escapeHTML(sale.receipt)}</p><p>Date: ${new Date(sale.createdAt).toLocaleString()}</p><hr>${sale.items.map(item=>`<div class="receipt-line"><span>${escapeHTML(item.name)} x${item.quantity}</span><span>${money(item.subtotal)}</span></div>`).join("")}<hr><div class="receipt-line"><span>Subtotal</span><span>${money(sale.subtotal??sale.total)}</span></div>${Number(sale.discount||0)>0?`<div class="receipt-line"><span>Discount</span><span>−${money(sale.discount)}</span></div>`:""}<div class="receipt-line"><strong>Total</strong><strong>${money(sale.total)}</strong></div><div class="receipt-line"><span>Paid</span><span>${money(sale.paid)}</span></div><div class="receipt-line"><span>Change</span><span>${money(sale.change)}</span></div><hr><p style="text-align:center">Thank you for shopping with us!</p><div class="actions"><button class="primary" onclick="printShopScanReceipt('${targetId}')">🖨 Print Receipt</button>${targetId==="receipt"?'<button onclick="startNextSale()">＋ New Sale</button>':'<button onclick="closeHistoryReceipt()">Close</button>'}</div></div>`;
+ container.classList.remove("hidden");
+}
 function closeReceipt(){document.getElementById("receipt").classList.add("hidden")}
 function startNextSale(){cart=[];scannedSaleProductId=null;hideSaleSearch(true);document.getElementById("amountPaid").value="";document.getElementById("barcodeInput").value="";document.getElementById("receipt").classList.add("hidden");document.getElementById("saleCartCard").classList.remove("hidden");renderCart();document.getElementById("barcodeInput").focus()}
 let scannerVideoTrack=null,scannerTorchOn=false;
@@ -645,30 +673,59 @@ const CLOUD_STORES=["products","sales","settings","expenses","shipments"];
 async function syncLocalDataToCloud(){if(!supabaseClient||!authUser||!navigator.onLine)return false;for(const store of CLOUD_STORES){const rows=await dbGetAll(store);if(!rows.length)continue;const payload=rows.map(row=>({user_id:authUser.id,store_name:store,record_id:String(row.id),payload:row,updated_at:new Date().toISOString()}));const {error}=await supabaseClient.from("shopscan_user_data").upsert(payload,{onConflict:"user_id,store_name,record_id"});if(error)throw error}return true}
 async function syncCloudDataToLocal(){if(!supabaseClient||!authUser||!navigator.onLine)return false;for(const store of CLOUD_STORES){const {data,error}=await supabaseClient.from("shopscan_user_data").select("record_id,payload").eq("user_id",authUser.id).eq("store_name",store);if(error)throw error;if(data?.length){await new Promise((resolve,reject)=>{const tx=database.transaction(store,"readwrite"),os=tx.objectStore(store);data.forEach(row=>os.put(row.payload));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error("Cloud restore aborted"))})}}return true}
 async function syncAccountData(){if(!authUser||!navigator.onLine)return;try{const {data,error}=await supabaseClient.from("shopscan_user_data").select("record_id").eq("user_id",authUser.id).limit(1);if(error)throw error;if(!data?.length){await syncLocalDataToCloud()}else{await syncCloudDataToLocal();await syncLocalDataToCloud()}await refreshDashboard();await renderCart();notify("Account data sync completed.")}catch(e){console.error("Account cloud sync:",e);notify("Signed in, but cloud sync needs setup or internet. Local data remains on this phone.")}}
-async function adminResetLocalApp(){
+function openAdminResetDialog(){
  if(currentRole!=="admin")return notify("Only the administrator can reset shop data.");
- if(!database||database.objectStoreNames.length===0)return notify("The local database is not ready. Restart ShopScan and try again.");
+ const modal=document.getElementById("adminResetModal"),wrap=document.getElementById("resetPasswordWrap");
+ if(!modal)return notify("Reset dialog is unavailable. Please reload ShopScan.");
+ readMainSettings().then(settings=>{
+  const secured=!!settings?.adminSecurity?.passwordHash;
+  wrap.classList.toggle("hidden",!secured);
+  document.getElementById("resetAdminPassword").value="";
+  document.getElementById("resetConfirmText").value="";
+  modal.classList.remove("hidden");
+ }).catch(e=>notify("Could not check administrator security: "+(e.message||"error")));
+}
+function closeAdminResetDialog(){document.getElementById("adminResetModal")?.classList.add("hidden")}
+async function confirmAdminReset(){
+ if(currentRole!=="admin")return notify("Only the administrator can reset shop data.");
+ const confirmText=document.getElementById("resetConfirmText").value.trim();
+ if(confirmText!=="RESET")return notify("Type RESET exactly to confirm.");
  try{
-  const security=(await readMainSettings())?.adminSecurity;
-  if(security?.passwordHash){const password=prompt("Enter administrator password to reset shop data:");if(password===null)return;const hash=await hashLocalSecret(password,security.passwordSalt);if(hash!==security.passwordHash)return notify("Incorrect administrator password.");}
-  const answer=prompt("This will permanently clear local products, sales, expenses and shipments on this device. Type RESET to continue:");
-  if(answer!=="RESET")return notify("Reset cancelled.");
-  const stores=["products","sales","expenses","shipments"];
+  const settings=await readMainSettings(),security=settings?.adminSecurity;
+  if(security?.passwordHash){
+   const password=document.getElementById("resetAdminPassword").value;
+   if(!password)return notify("Enter the administrator password.");
+   const hash=await hashLocalSecret(password,security.passwordSalt);
+   if(hash!==security.passwordHash)return notify("Incorrect administrator password.");
+  }
+  if(!database)throw new Error("Local database is not ready. Restart the app and try again.");
+  const stores=["products","sales","expenses","shipments"].filter(name=>database.objectStoreNames.contains(name));
+  if(!stores.length)throw new Error("No shop data stores were found.");
   await new Promise((resolve,reject)=>{
-   let tx;try{tx=database.transaction(stores,"readwrite");stores.forEach(name=>tx.objectStore(name).clear());}
-   catch(error){reject(error);return;}
-   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("Database reset failed"));tx.onabort=()=>reject(tx.error||new Error("Database reset was cancelled"));
+   let tx;
+   try{tx=database.transaction(stores,"readwrite");for(const name of stores)tx.objectStore(name).clear();}
+   catch(error){reject(error);return}
+   tx.oncomplete=resolve;
+   tx.onerror=()=>reject(tx.error||new Error("Database reset failed"));
+   tx.onabort=()=>reject(tx.error||new Error("Database reset was cancelled"));
   });
   cart=[];scannedSaleProductId=null;
-  const paid=document.getElementById("amountPaid");if(paid)paid.value="";
-  const discount=document.getElementById("discountValue");if(discount)discount.value="0";
-  const receipt=document.getElementById("receipt");if(receipt){receipt.classList.add("hidden");receipt.innerHTML="";}
-  const historyReceipt=document.getElementById("historyReceiptModal");if(historyReceipt)historyReceipt.classList.add("hidden");
-  renderCart();await refreshDashboard();await renderHistory();
+  ["amountPaid","discountValue","barcodeInput","saleSearch"].forEach(id=>{const el=document.getElementById(id);if(el)el.value=id==="discountValue"?"0":""});
+  document.getElementById("saleCartCard")?.classList.remove("hidden");
+  document.getElementById("saleProductList").innerHTML="";
+  hideSaleSearch(true);
+  document.getElementById("receipt")?.classList.add("hidden");
+  document.getElementById("receipt").innerHTML="";
+  closeAdminResetDialog();
+  renderCart();
+  await refreshDashboard();
+  await renderHistory();
   if(typeof renderReports==="function")await renderReports();
-  notify("Local shop data reset successfully. Your account's cloud backup was not deleted.");
- }catch(e){console.error("Admin reset failed:",e);notify("Could not reset local data: "+(e?.message||"unknown database error"));}
+  await refreshPage("products");
+  notify("Shop data reset successfully on this phone. Cloud backup was kept.");
+ }catch(e){console.error("Admin reset failed:",e);notify("Reset failed: "+(e?.message||"database error"))}
 }
+
 async function initAuth(){if(!supabaseClient){authMessage("Supabase library unavailable. You can continue offline.");showAuth();return}try{const {data}=await supabaseClient.auth.getSession();authUser=data.session?.user||null;if(authUser){updateAccountLabel();hideAuth();syncAccountData().catch(console.error)}else showAuth();supabaseClient.auth.onAuthStateChange((event,session)=>{authUser=session?.user||null;if(authUser){offlineMode=false;updateAccountLabel();syncAccountData().catch(console.error);hideAuth()}else if(event==="SIGNED_OUT"&&!offlineMode)showAuth()})}catch(e){showAuth()}}
 
 async function startApp(){try{document.getElementById("appVersionLabel").textContent=APP_VERSION;const savedTheme=localStorage.getItem("shopscan_theme");if(savedTheme==="dark")document.body.classList.add("dark");const savedLanguage=localStorage.getItem("shopscan_language");if(savedLanguage)language=savedLanguage;const mustUpdate=await checkForForcedUpdate();if(mustUpdate)return;await openDatabase();await loadSettings();currentRole=localStorage.getItem("shopscan_role")||"admin";document.getElementById("settingRole").value=currentRole;applyRole();updateNetwork();applyTranslations();await refreshDashboard();renderCart();if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});if(navigator.storage?.estimate){const estimate=await navigator.storage.estimate();document.getElementById("storageInfo").textContent="Local storage used: "+Math.round((estimate.usage||0)/1024/1024)+" MB"}await initAuth();}catch(error){console.error(error);document.body.innerHTML="<h2>ShopScan database could not start.</h2><p>Please use a modern browser with IndexedDB enabled.</p>"}}
