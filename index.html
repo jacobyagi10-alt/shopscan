@@ -317,7 +317,7 @@ body.dark .sale-search-toggle{background:#20372b;border-color:#355443;color:#d9f
   <div class="settings-row"><div><label data-i18n="currency">Currency</label><select id="settingCurrency"><option value="SSP">SSP</option><option value="USD">USD</option><option value="KES">KES</option><option value="UGX">UGX</option></select></div><div style="align-self:end"><button class="primary" onclick="saveSettings()" data-i18n="saveSettings">Save Settings</button></div></div>
  </div>
  <div class="card" data-admin-only><h2 data-i18n="dailyTargetSettings">Daily Income Target</h2><label data-i18n="dailyTarget">Daily target amount</label><input id="dailyTargetInput" type="number" min="1" step="any" placeholder="100000"><p style="font-size:12px;color:var(--muted)" data-i18n="dailyTargetHelp">The dashboard progress bar uses today's completed sales and this target.</p><button class="primary" onclick="saveDailyTarget()" data-i18n="saveTarget">Save Daily Target</button></div>
- <div class="card"><h2 data-i18n="appearance">Appearance</h2><div id="appearanceEditor"><label data-i18n="theme">Theme</label><select id="themeSelect" onchange="setTheme(this.value)"><option value="light">Light</option><option value="dark">Dark</option></select><label data-i18n="language">Language</label><select id="languageSelect" onchange="setLanguage(this.value)"><option value="en">English</option><option value="ar">العربية</option><option value="sw">Kiswahili</option></select><label>Text size</label><div class="settings-row"><button type="button" onclick="changeTextSize(-1)">A−</button><span id="textSizeLabel">100%</span><button type="button" onclick="changeTextSize(1)">A+</button></div><label>Sound volume</label><input id="soundLevel" type="range" min="0" max="100" value="60" oninput="updateSoundLabel()"><span id="soundLevelLabel">60%</span><label><input id="soundEnabled" type="checkbox" checked> Enable sounds</label><label><input id="vibrationEnabled" type="checkbox" checked> Enable vibration</label><label>Vibration pattern strength</label><input id="vibrationLevel" type="range" min="0" max="100" value="60"><button class="primary" onclick="savePreferences()">Save Preferences</button><button type="button" onclick="editAppearance()">Edit</button></div><div id="appearanceSaved" class="hidden"><span id="appearanceSummary"></span><button type="button" onclick="editAppearance()">Edit</button></div></div>
+ <div class="card"><h2 data-i18n="appearance">Appearance</h2><div id="appearanceEditor"><label data-i18n="theme">Theme</label><select id="themeSelect" onchange="setTheme(this.value)"><option value="light">Light</option><option value="dark">Dark</option></select><label data-i18n="language">Language</label><select id="languageSelect" onchange="setLanguage(this.value)"><option value="en">English</option><option value="ar">العربية</option><option value="sw">Kiswahili</option></select><label>Text size</label><div class="settings-row"><button type="button" onclick="changeTextSize(-1)">A−</button><span id="textSizeLabel">100%</span><button type="button" onclick="changeTextSize(1)">A+</button></div><label>Sound volume</label><input id="soundLevel" type="range" min="0" max="100" value="60" oninput="updateSoundLabel()"><span id="soundLevelLabel">60%</span><label><input id="soundEnabled" type="checkbox" checked> Enable sounds</label><button type="button" onclick="testShopScanSound()">▶ Test sound</button><label><input id="vibrationEnabled" type="checkbox" checked> Enable vibration</label><label>Vibration pattern strength</label><input id="vibrationLevel" type="range" min="0" max="100" value="60"><button class="primary" onclick="savePreferences()">Save Preferences</button><button type="button" onclick="editAppearance()">Edit</button></div><div id="appearanceSaved" class="hidden"><span id="appearanceSummary"></span><button type="button" onclick="editAppearance()">Edit</button></div></div>
  <div class="card"><h2>Administrator Protection</h2>
   <p style="color:var(--muted);font-size:13px">Set a local administrator password and a recovery answer. Use a memorable answer that is not easy for other people to guess.</p>
   <div id="adminSecurityEditArea">
@@ -338,7 +338,7 @@ body.dark .sale-search-toggle{background:#20372b;border-color:#355443;color:#d9f
  <div class="card"><h2 data-i18n="accountSecurity">Account & Security</h2><p id="accountEmail" style="color:var(--muted)">Not signed in to Supabase</p><button onclick="logoutUser()" data-i18n="signOut">Sign out</button><p style="font-size:12px;color:var(--muted)" data-i18n="authNote">Google and email verification use Supabase Auth. Offline mode keeps local sales available on this device.</p></div>
  <div class="card"><h2 data-i18n="userInterface">User Interface</h2><label data-i18n="currentRole">Current Role (local demonstration only)</label><select id="settingRole"><option value="admin">Administrator</option><option value="salesperson">Salesperson</option></select><button onclick="changeRole()" data-i18n="changeRole">Change Role</button><p style="color:var(--muted);font-size:12px" data-i18n="roleWarning">This role selector is for testing the interface. It is not secure authorization.</p></div>
  <div class="card" data-admin-only><h2 data-i18n="dataManagement">Data Management</h2><button onclick="exportBackup()" data-i18n="exportBackup">Export Local Backup</button><label data-i18n="restoreBackup">Restore Backup</label><input type="file" id="backupFile" accept=".json"><button onclick="restoreBackup()" data-i18n="restoreData">Restore Data</button><hr><button type="button" class="danger" onclick="openAdminResetDialog()">Reset Shop Data (Admin Only)</button><p class="auth-note">This clears local products, sales, expenses and shipments on this device. Export a backup first.</p></div>
- <div class="card"><h2 data-i18n="appInformation">Application Information</h2><p>ShopScan POS</p><p>Version <strong id="appVersionLabel">2.4.5</strong></p><p style="font-size:12px;color:var(--muted)">Automatic update check enabled when online.</p><button type="button" onclick="manualUpdateCheck()">↻ Check for updates</button><p data-i18n="offlineDatabase">Offline-first local database</p><p id="storageInfo"></p></div>
+ <div class="card"><h2 data-i18n="appInformation">Application Information</h2><p>ShopScan POS</p><p>Version <strong id="appVersionLabel">2.4.6</strong></p><p style="font-size:12px;color:var(--muted)">Automatic update check enabled when online.</p><button type="button" onclick="manualUpdateCheck()">↻ Check for updates</button><p data-i18n="offlineDatabase">Offline-first local database</p><p id="storageInfo"></p></div>
 </section>
 <div id="adminResetModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="adminResetTitle">
  <div class="modal-panel"><h2 id="adminResetTitle">Reset Shop Data</h2>
@@ -366,7 +366,7 @@ body.dark .sale-search-toggle{background:#20372b;border-color:#355443;color:#d9f
 
 /* Supabase project configuration supplied by the owner.
    Publishable/anon keys are intended for browser use. Never place service-role keys here. */
-const APP_VERSION="2.4.5";
+const APP_VERSION="2.4.6";
 const UPDATE_CONFIG_URL=new URL("version.json",window.location.href).href;
 let requiredUpdateUrl="";
 const SUPABASE_URL="https://nnbuetjgtejmyxctnsnl.supabase.co";
@@ -452,7 +452,31 @@ function updateSoundLabel(){document.getElementById("soundLevelLabel").textConte
 function editAppearance(){document.getElementById("appearanceEditor").classList.remove("hidden");document.getElementById("appearanceSaved").classList.add("hidden")}
 async function savePreferences(){appPrefs.soundEnabled=document.getElementById("soundEnabled").checked;appPrefs.soundLevel=Number(document.getElementById("soundLevel").value);appPrefs.vibrationEnabled=document.getElementById("vibrationEnabled").checked;appPrefs.vibrationLevel=Number(document.getElementById("vibrationLevel").value);const old=await readMainSettings()||{};await dbPut("settings",{...old,id:"main",appPrefs});document.getElementById("appearanceSummary").textContent="Text "+appPrefs.textScale+"% · Sound "+(appPrefs.soundEnabled?appPrefs.soundLevel+"%":"Off")+" · Vibration "+(appPrefs.vibrationEnabled?appPrefs.vibrationLevel+"%":"Off");document.getElementById("appearanceEditor").classList.add("hidden");document.getElementById("appearanceSaved").classList.remove("hidden");notify("Preferences saved.")}
 
-function playAppSound(kind="scan"){try{if(!appPrefs.soundEnabled||appPrefs.soundLevel<=0)return;const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;const ctx=new AudioCtx(),osc=ctx.createOscillator(),gain=ctx.createGain();osc.connect(gain);gain.connect(ctx.destination);const now=ctx.currentTime;osc.type="sine";osc.frequency.setValueAtTime(kind==="shipping"?880:kind==="error"?220:kind==="product"?1040:1320,now);gain.gain.setValueAtTime(0.0001,now);gain.gain.exponentialRampToValueAtTime((kind==="error"?0.20:0.24)*(appPrefs.soundLevel/100),now+0.015);gain.gain.exponentialRampToValueAtTime(0.0001,now+(kind==="shipping"?0.30:0.16));osc.start(now);osc.stop(now+(kind==="shipping"?0.32:0.18));osc.onended=()=>ctx.close()}catch(e){}}
+let shopScanAudioContext=null;
+async function unlockShopScanAudio(){
+ try{
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return false;
+  if(!shopScanAudioContext)shopScanAudioContext=new AudioCtx();
+  if(shopScanAudioContext.state==="suspended")await shopScanAudioContext.resume();
+  return shopScanAudioContext.state==="running";
+ }catch(e){return false}
+}
+async function playAppSound(kind="scan"){
+ try{
+  if(!appPrefs.soundEnabled||appPrefs.soundLevel<=0)return;
+  const ready=await unlockShopScanAudio();if(!ready)return;
+  const ctx=shopScanAudioContext,osc=ctx.createOscillator(),gain=ctx.createGain();
+  osc.connect(gain);gain.connect(ctx.destination);
+  const now=ctx.currentTime,duration=kind==="shipping"?0.34:0.20;
+  osc.type="sine";osc.frequency.setValueAtTime(kind==="shipping"?880:kind==="error"?220:kind==="product"?1040:1320,now);
+  gain.gain.setValueAtTime(0.0001,now);
+  gain.gain.exponentialRampToValueAtTime((kind==="error"?0.20:0.24)*(appPrefs.soundLevel/100),now+0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001,now+duration);
+  osc.start(now);osc.stop(now+duration+0.02);
+ }catch(e){}
+}
+document.addEventListener("pointerdown",()=>{unlockShopScanAudio()},{once:true,passive:true});
+function testShopScanSound(){playAppSound("shipping");notify("Sound test played. If you cannot hear it, check your phone media volume and sound settings.");}
 const recentBarcodeScans=new Map();
 document.getElementById("barcodeInput").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();addBarcode(false)}});
 async function addBarcode(fromScanner=false){
@@ -633,8 +657,33 @@ async function signInGoogle(){if(!supabaseClient)return authMessage("Supabase cl
 async function sendEmailCode(){if(!supabaseClient)return authMessage("Supabase client unavailable.");const email=document.getElementById("authEmail").value.trim();if(!email)return authMessage("Enter your email address.");try{const {error}=await supabaseClient.auth.signInWithOtp({email,options:{shouldCreateUser:true}});if(error)throw error;authMode="otp";document.getElementById("otpWrap").classList.remove("hidden");document.getElementById("authMainButton").textContent="Verify 6-digit code";document.getElementById("authMainButton").onclick=verifyEmailCode;authMessage("A 6-digit code has been sent to "+email+". Check your inbox.")}catch(error){authMessage(error.message||"Could not send the email code.")}}
 async function verifyEmailCode(){const email=document.getElementById("authEmail").value.trim(),token=document.getElementById("authOtp").value.trim();if(!/^\d{6}$/.test(token))return authMessage("Enter the 6-digit code.");try{const {data,error}=await supabaseClient.auth.verifyOtp({email,token,type:"email"});if(error)throw error;authUser=data.user;offlineMode=false;hideAuth();updateAccountLabel();await syncAccountData();notify("Signed in successfully.")}catch(error){authMessage(error.message||"Code verification failed.")}}
 function showSignUp(){authMode="signup";document.getElementById("passwordWrap").classList.remove("hidden");document.getElementById("otpWrap").classList.add("hidden");document.getElementById("authMainButton").textContent="Create account";document.getElementById("authMainButton").onclick=signUpWithPassword;document.getElementById("passwordLoginButton").classList.remove("hidden");authMessage("Create an account using your email and a password of at least 8 characters.")}
-async function signUpWithPassword(){const email=document.getElementById("authEmail").value.trim(),password=document.getElementById("authPassword").value;if(!email||password.length<8)return authMessage("Enter a valid email and password with at least 8 characters.");try{const {data,error}=await supabaseClient.auth.signUp({email,password});if(error)throw error;if(data.session){authUser=data.user;hideAuth();updateAccountLabel();await syncAccountData()}else authMessage("Account created. Check your email for the confirmation code or link, then sign in.")}catch(e){authMessage(e.message||"Account creation failed.")}}
-function showPasswordLogin(){authMode="password";document.getElementById("passwordWrap").classList.remove("hidden");document.getElementById("otpWrap").classList.add("hidden");document.getElementById("authMainButton").textContent="Sign in";document.getElementById("authMainButton").onclick=passwordLogin;document.getElementById("passwordLoginButton").classList.add("hidden");authMessage("Enter your email and password.")}
+async function signUpWithPassword(){
+ const email=document.getElementById("authEmail").value.trim(),password=document.getElementById("authPassword").value;
+ if(!supabaseClient)return authMessage("Supabase is unavailable. Check your internet connection.");
+ if(!email||!/^\\S+@\\S+\\.\\S+$/.test(email)||password.length<8)return authMessage("Enter a valid email and a password with at least 8 characters.");
+ try{
+  const {data,error}=await supabaseClient.auth.signUp({email,password,options:{emailRedirectTo:location.href}});
+  if(error)throw error;
+  if(data.session&&data.user){authUser=data.user;offlineMode=false;hideAuth();updateAccountLabel();await syncAccountData();notify("Account created and signed in successfully.");return;}
+  authMode="signup_verify";
+  document.getElementById("otpWrap").classList.remove("hidden");
+  document.getElementById("authMainButton").textContent="Verify account";
+  document.getElementById("authMainButton").onclick=verifySignupCode;
+  document.getElementById("signUpButton").classList.add("hidden");
+  document.getElementById("passwordLoginButton").classList.add("hidden");
+  authMessage("Account created. Enter the 6-digit confirmation code sent to "+email+". Check your inbox and spam folder.");
+ }catch(e){authMessage(e.message||"Account creation failed.")}
+}
+async function verifySignupCode(){
+ const email=document.getElementById("authEmail").value.trim(),token=document.getElementById("authOtp").value.trim();
+ if(!/^\\d{6}$/.test(token))return authMessage("Enter the 6-digit confirmation code from your email.");
+ try{
+  const {data,error}=await supabaseClient.auth.verifyOtp({email,token,type:"signup"});
+  if(error)throw error;
+  authUser=data.user;offlineMode=false;hideAuth();updateAccountLabel();await syncAccountData();notify("Email verified. Your account is ready.");
+ }catch(e){authMessage(e.message||"Account verification failed. Check the code and try again.")}
+}
+function showPasswordLogin(){authMode="password";document.getElementById("otpWrap").classList.add("hidden");document.getElementById("newPasswordWrap").classList.add("hidden");document.getElementById("passwordWrap").classList.remove("hidden");document.getElementById("otpWrap").classList.add("hidden");document.getElementById("authMainButton").textContent="Sign in";document.getElementById("authMainButton").onclick=passwordLogin;document.getElementById("passwordLoginButton").classList.add("hidden");authMessage("Enter your email and password.")}
 async function passwordLogin(){const email=document.getElementById("authEmail").value.trim(),password=document.getElementById("authPassword").value;if(!email||!password)return authMessage("Enter your email and password.");try{const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)throw error;authUser=data.user;offlineMode=false;hideAuth();updateAccountLabel();await syncAccountData();notify("Signed in successfully.")}catch(error){authMessage(error.message||"Sign-in failed.")}}
 async function startForgotPassword(){
  const email=document.getElementById("authEmail").value.trim();
